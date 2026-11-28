@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useMutation } from '@tanstack/react-query'
+import { api } from '../api'
+import { useProviderKeys } from '../lib/queries'
+import type { Framework, Run, RunKind } from '../types'
+import { Play } from 'lucide-react'
+import { ErrorNotice, Loading, Notice } from './ui'
+
+export interface RunRequest { kind: RunKind; framework?: Framework; replace?: boolean }
+
+const REMEMBERED_KEY = 'testloom-provider-key'
+const remembered = () => { try { return localStorage.getItem(REMEMBERED_KEY) } catch { return null } }
+const remember = (id: string) => { try { localStorage.setItem(REMEMBERED_KEY, id) } catch { /* convenience only */ } }
+
+/** The button that starts a pipeline run, with the choice of AI key beside it. */
+export function RunLauncher({ projectId, label, request, busy, blocked, onStarted }: {
+  projectId: string; label: string; request: RunRequest; busy: boolean
+  /** Why the run cannot start yet, in words for the user. */
+  blocked?: string
+  onStarted: (run: Run) => void
+}) {
+  const providerKeys = useProviderKeys()
+  const [picked, setPicked] = useState<string | null>(remembered)
+  const start = useMutation({
+    mutationFn: (providerKeyId: string) =>
+      api<Run>(`/projects/${projectId}/runs`, { method: 'POST', json: { ...request, providerKeyId } }),
+    onSuccess: (run) => onStarted(run),
+  })
+
+  if (providerKeys.isPending) return <Loading label="Loading AI keys" />
+  if (providerKeys.isError) return <ErrorNotice error={providerKeys.error} />
+  if (providerKeys.data.length === 0) {
+    return (
+      <Notice tone="gap" title="An AI key is needed for this step.">
+        <Link to="/settings">Add an AI key</Link>, then come back here.
+      </Notice>
+    )
+  }
+
+  const keyId = providerKeys.data.some((key) => key.id === picked) ? picked! : providerKeys.data[0].id
+  const reason = busy ? 'A run is in progress. Wait for it to finish.' : blocked
+  return (
+    <div className="stack-tight">
+      <div className="form-actions">
+        <button className="btn btn-primary" disabled={!!reason || start.isPending} aria-busy={start.isPending}
+          onClick={() => start.mutate(keyId)}>
+          <Play className="icon" aria-hidden="true" />{label}
+        </button>
+        <label className="cluster small soft" htmlFor={`run-key-${request.kind}`}>
+          AI key
+          <select id={`run-key-${request.kind}`} className="select" style={{ width: 'auto' }} value={keyId}
+            onChange={(e) => { setPicked(e.target.value); remember(e.target.value) }}>
+            {providerKeys.data.map((key) => <option key={key.id} value={key.id}>{key.label} ({key.model})</option>)}
+          </select>
+        </label>
+      </div>
+      {reason && <p className="small soft">{reason}</p>}
+      <ErrorNotice error={start.error} />
+    </div>
+  )
+}
