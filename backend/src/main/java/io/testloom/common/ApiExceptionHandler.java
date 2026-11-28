@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
-/** Turns errors into RFC 7807 problem JSON whose "detail" the frontend shows as is. */
+/** Turns errors into RFC 9457 problem JSON whose "detail" the frontend shows as is. */
 @RestControllerAdvice
 public class ApiExceptionHandler {
 

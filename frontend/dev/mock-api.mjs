@@ -15,7 +15,7 @@ const db = { users: [], sessions: new Map(), keys: [], projects: [], runs: [] }
 const now = () => new Date().toISOString()
 const code = (prefix, n) => `${prefix}-${String(n).padStart(3, '0')}`
 
-// ---------- canned analysis of a leave-management SRS ----------
+// Canned analysis of a leave-management SRS
 const REQUIREMENTS = [
   { title: 'Submit a leave request', type: 'FUNCTIONAL', q: null, feature: 'Leave requests', priority: 'HIGH',
     why: 'Core flow; every other feature depends on it.', src: 'SRS 3.1',
@@ -93,7 +93,7 @@ const FINDINGS = [
 const FIRST_PASS_SKIPS = new Set(['Rejected → Approved is refused', 'Approved → Cancelled after the start date is refused', '22 days (above upper boundary)'])
 const KEEP_MANUAL = new Set(['CHECKLIST_BASED', 'ERROR_GUESSING', 'EXPLORATORY'])
 
-// ---------- canned automation projects ----------
+// Canned automation projects
 const BUNDLES = {
   SELENIUM_JAVA: {
     template: {
@@ -124,7 +124,7 @@ const BUNDLES = {
   },
 }
 
-// ---------- pipeline simulation ----------
+// Pipeline simulation
 function analyse(project) {
   project.requirements = REQUIREMENTS.map((r, i) => ({
     id: randomUUID(), code: code('REQ', i + 1), title: r.title, statement: r.statement, type: r.type,
@@ -243,7 +243,7 @@ function startRun(project, body) {
   return run
 }
 
-// ---------- coverage, counted from the links (same rule as the backend) ----------
+// Coverage, counted from the links (same rule as the backend)
 function coverage(project) {
   const requirements = project.requirements.filter((r) => r.status === 'APPROVED')
   const tests = project.testCases.filter((t) => t.status !== 'REJECTED')
@@ -282,7 +282,7 @@ function coverage(project) {
   }
 }
 
-// ---------- views ----------
+// Views
 const titleCase = (value) => value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ')
 const publicRun = ({ listeners, projectId, ...run }) => run
 const publicProject = (p) => ({
@@ -298,7 +298,7 @@ const publicConditions = (p) => {
 }
 const summary = ({ files, ...bundle }) => bundle
 
-// ---------- HTTP ----------
+// HTTP
 class Problem extends Error { constructor(status, detail) { super(detail); this.status = status } }
 const need = (value, detail = 'Not found.') => { if (!value) throw new Problem(404, detail); return value }
 
