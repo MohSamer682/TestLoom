@@ -1,10 +1,30 @@
 # TestLoom
 
-TestLoom reads an SRS or a set of user stories and produces the test work around it: requirements with their risk, review findings, test conditions, manual test cases, a test plan, a completion report, and a Selenium or Cypress project for the tests worth automating.
+Test design from requirements, checked against ISTQB.
 
-You plug in your own AI key: Anthropic, OpenAI, Gemini or any OpenAI-compatible server. The model writes drafts and you approve them. The ISTQB rules are checked in plain Java, so a draft that breaks one is rejected, and every coverage figure is counted from stored links rather than taken from the model. [docs/istqb.md](docs/istqb.md) lists each rule and the class that enforces it.
+Turning a requirements document into a proper test suite takes days. You review the spec, pull out the requirements, pick a technique for each one, write the cases, track coverage, and then write the plan and the report around all of it. AI models can draft most of that in minutes, but you can't trust their output: they skip boundaries, invent coverage, and miscount.
+
+TestLoom splits the work. The model drafts, and code checks the draft. Every rule from the ISTQB Foundation syllabus (CTFL v4.0) and the Test Automation Engineering syllabus (CTAL-TAE v2.0) that TestLoom applies is written in Java. A draft that breaks one is rejected, and every coverage figure is counted from stored links, never estimated. You review and approve what's left.
 
 ![Test cases screen](docs/screens/test-cases.png)
+
+## What you get
+
+From one SRS or a set of user stories:
+
+- **Requirements** with risk scored from likelihood and impact, plus review findings on the document itself: ambiguities, contradictions, omissions.
+- **Test conditions and coverage items** for each requirement, using the technique that fits. That can be equivalence partitioning, boundary values, decision tables, state transitions, acceptance criteria, checklists, error guessing or exploratory charters.
+- **Manual test cases** grouped in suites, each traced to its requirement, with an expected result on every step.
+- **A test plan** with scope, risk register, approach, and entry and exit criteria, built from the approved requirements.
+- **A coverage report** and traceability matrix, exportable to CSV and Excel.
+- **An automation project** in Selenium + Java (TestNG) or Cypress (TypeScript) for the tests worth automating. It uses a layered page-object structure and runs in CI.
+- **A test completion report** that checks each exit criterion against your recorded results and names the risks still open.
+
+[docs/istqb.md](docs/istqb.md) lists every rule, the syllabus section it comes from, and the class that enforces it.
+
+## Bring your own model
+
+Each tester adds their own key for Anthropic, OpenAI, Gemini or any OpenAI-compatible server, such as Ollama or OpenRouter. Keys are encrypted with AES-GCM, and only the last four characters are ever shown again.
 
 ## Run it
 
@@ -15,11 +35,11 @@ docker compose up --build
 
 Open http://localhost:8080, create an account, and add a key under **AI keys**. Then create a project and upload a document.
 
-Generate the master key with `openssl rand -base64 32` and keep it. If it changes, saved AI keys can't be decrypted and have to be entered again.
+Generate the master key with `openssl rand -base64 32` and keep it somewhere safe. If it changes, saved AI keys can no longer be read and have to be entered again.
 
 ## Develop
 
-You need Java 21, Maven 3.9, Node 22 and PostgreSQL 16.
+You'll need Java 21, Maven 3.9, Node 22 and PostgreSQL 16.
 
 ```bash
 cd backend && mvn spring-boot:run      # API on :8080
@@ -28,7 +48,7 @@ cd frontend && npm ci && npm run dev   # UI on :5173, proxies /api to :8080
 
 The backend reads `TESTLOOM_DB_URL`, `TESTLOOM_DB_USER`, `TESTLOOM_DB_PASSWORD` and `TESTLOOM_MASTER_KEY`.
 
-To work without an AI key, run `node tools/mock-llm.mjs` and start the backend with `TESTLOOM_ALLOW_PRIVATE_BASE_URLS=true`. Then add a key with provider "OpenAI-compatible endpoint" and base URL `http://localhost:8799/v1`. It answers every pipeline stage.
+No key yet? Run `node tools/mock-llm.mjs` and start the backend with `TESTLOOM_ALLOW_PRIVATE_BASE_URLS=true`. Then add a key with provider "OpenAI-compatible endpoint" and base URL `http://localhost:8799/v1`. The stand-in model answers every stage, so you can run the whole flow offline.
 
 ## Test
 
@@ -37,34 +57,27 @@ cd backend && mvn clean verify
 cd frontend && npm test && npm run build
 ```
 
-Backend tests run on H2 in PostgreSQL mode. After changing a colour, run `python3 frontend/dev/check-contrast.py frontend/src/styles/tokens.css`.
+Backend tests run on H2 in PostgreSQL mode. If you change a colour, run `python3 frontend/dev/check-contrast.py frontend/src/styles/tokens.css`. Every text pair has to pass WCAG AA in light and dark.
 
-## Using it
+## How it's built
 
-1. **Documents.** Upload the test basis as PDF, DOCX, Markdown or text.
-2. **Requirements.** Correct what the analysis got wrong, set likelihood and impact, resolve review findings, and approve.
-3. **Test plan.** Built from the approved requirements.
-4. **Test cases.** Review the conditions, coverage items and test cases, and record each run's result.
-5. **Coverage.** Requirement and item coverage, the traceability matrix, and CSV or Excel export.
-6. **Automation.** Download a Selenium + Java (TestNG) or Cypress (TypeScript) project for the automation candidates.
-7. **Test report.** Results, coverage, each exit criterion, and the risks still open.
-
-## Code layout
+| Part | Stack |
+|---|---|
+| Backend | Spring Boot 3.5, Java 21, PostgreSQL 16, Flyway |
+| Frontend | React 19, TypeScript, Vite, TanStack Query |
+| Packaging | Docker multi-stage image, Compose with PostgreSQL |
 
 | Path | Holds |
 |---|---|
-| `backend/.../core` | ISTQB rules, coverage, risk, the plan and the report. No Spring. |
-| `backend/.../pipeline` | The five-stage run: analyse, design, write, gap-fill, automate. |
+| `backend/src/main/java/io/testloom/core` | ISTQB rules, coverage, risk, the plan and the report. No Spring. |
+| `backend/src/main/java/io/testloom/pipeline` | The five-stage run: analyse, design, write, gap-fill, automate. |
 | `backend/src/main/resources/scaffold` | Fixed Selenium and Cypress project templates. |
-| `backend/src/main/resources/db/migration` | Flyway migrations. |
-| `frontend/src` | React 19 + TypeScript. Colours come from `styles/tokens.css`. |
+| `frontend/src` | The web app. Colours come from `styles/tokens.css`. |
 | `tools/mock-llm.mjs` | Stand-in model for offline runs. |
 
-`backend/...` is `backend/src/main/java/io/testloom`.
+## Scope
 
-## Not covered
-
-White-box techniques, since no source code goes in. TestLoom also doesn't run the suites it generates; your CI does.
+TestLoom covers black-box and experience-based techniques. White-box techniques need source code, which TestLoom doesn't take as input. It generates automated suites but doesn't run them; that's your CI's job.
 
 ## License
 
