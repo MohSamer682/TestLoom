@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: testloom
+  datasource:
+    url: ${TESTLOOM_DB_URL:jdbc:postgresql://localhost:5432/testloom}
+    username: ${TESTLOOM_DB_USER:testloom}
+    password: ${TESTLOOM_DB_PASSWORD:testloom}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
+  web:
+    resources:
+      static-locations: ${TESTLOOM_STATIC_DIR:classpath:/static/}
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: tl_session
+        http-only: true
+        same-site: strict
+        secure: ${TESTLOOM_SECURE_COOKIE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+testloom:
+  # 32 random bytes, base64. Generate with: openssl rand -base64 32
+  master-key: ${TESTLOOM_MASTER_KEY:}
+  allow-private-base-urls: ${TESTLOOM_ALLOW_PRIVATE_BASE_URLS:false}
+  llm:
+    timeout: 120s
+    max-output-tokens: 8000
+    chunk-chars: 24000
