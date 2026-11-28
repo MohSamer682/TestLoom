@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_DB: testloom
+      POSTGRES_USER: testloom
+      POSTGRES_PASSWORD: ${TESTLOOM_DB_PASSWORD:?set TESTLOOM_DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testloom -d testloom"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TESTLOOM_DB_URL: jdbc:postgresql://db:5432/testloom
+      TESTLOOM_DB_USER: testloom
+      TESTLOOM_DB_PASSWORD: ${TESTLOOM_DB_PASSWORD}
+      TESTLOOM_MASTER_KEY: ${TESTLOOM_MASTER_KEY:?set TESTLOOM_MASTER_KEY in .env}
+      TESTLOOM_SECURE_COOKIE: ${TESTLOOM_SECURE_COOKIE:-false}
+      TESTLOOM_ALLOW_PRIVATE_BASE_URLS: ${TESTLOOM_ALLOW_PRIVATE_BASE_URLS:-false}
+    ports:
+      - "8080:8080"
+
+volumes:
+  db-data:
