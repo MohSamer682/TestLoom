@@ -1,0 +1,14 @@
+{
+  "name": "ui-tests",
+  "private": true,
+  "scripts": {
+    "test": "cypress run",
+    "open": "cypress open",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "cypress": "16.4.0",
+    "typescript": "5.6.3"
+  }
+}
