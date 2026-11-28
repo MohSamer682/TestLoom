@@ -1,8 +1,7 @@
-/* Design tokens. Components use these names only, never raw colour values.
-   Palette from ui-ux-pro-max "Analytics Dashboard" (deep blue data, amber highlights) on cool slate neutrals,
-   adjusted until every text pair passes WCAG AA. Brand indigo is kept apart from the status colours
-   (emerald ok, amber gap, red bad), so a result never looks like a button. Material model: a woven canvas, frosted glass panels floating above it, and one
-   indigo-to-sky "thread" gradient reserved for progress and coverage. */
+/* Design tokens. Components read colours, sizes and motion from here and never use raw values.
+   Indigo is the brand and the coverage thread; green, amber and red mean status only, so a result
+   never looks like a button. Every text pair passes WCAG AA in both themes: run dev/check-contrast.py
+   after changing a colour. */
 :root {
   --font-ui: 'Schibsted Grotesk Variable', system-ui, sans-serif;
   --font-code: 'JetBrains Mono Variable', ui-monospace, monospace;
@@ -48,7 +47,7 @@
 
   --header-h: 60px;
 
-  /* ---------- Light ---------- */
+  /* Light */
   --canvas: #f3f5f9;
   --canvas-weave: rgb(30 41 82 / 0.045);
   --glow-a: rgb(52 70 212 / 0.1);
@@ -99,7 +98,7 @@
   --inner-light: inset 0 1px 0 rgb(255 255 255 / 0.7);
 }
 
-/* ---------- Dark ---------- */
+/* Dark */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) { --scheme: dark; }
 }
