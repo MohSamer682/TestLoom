@@ -1,0 +1,11 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Generated UI tests" parallel="methods" thread-count="2">
+    <listeners>
+        <listener class-name="core.TestListener"/>
+    </listeners>
+    <test name="Regression">
+        <packages>
+            <package name="tests"/>
+        </packages>
+    </test>
+</suite>
