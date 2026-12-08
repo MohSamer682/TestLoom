@@ -16,9 +16,9 @@ The model drafts requirements, test cases and scripts. It never decides whether 
 | Decision tables | CTFL 4.2.3 | At least two rules. Coverage counts rules. | `TechniqueRules` |
 | State transitions | CTFL 4.2.4 | Coverage of all states, valid transitions (0-switch) and all transitions. | `TechniqueRules` |
 | Experience-based | CTFL 4.4 | Error guessing, checklists, and exploratory charters. Charters always stay manual. | `TechniqueRules`, `AutomationSuitability` |
-| Acceptance criteria | CTFL 4.5 | Each criterion is a coverage item, and the suite gets the Acceptance level. | `TechniqueRules`, `TestWriter` |
+| Acceptance criteria | CTFL 4.5 | A requirement with acceptance criteria always gets an acceptance-criteria condition with one coverage item per criterion, and the suite gets the Acceptance level. User stories keep their criteria word for word. | `DesignStage`, `TestWriter` |
 | Test cases | CTFL 4.1 | Each test traces to a requirement, names only coverage items that exist, and has an expected result on every step. Positive tests cover no invalid items; negative tests cover at least one. | `TestCaseRules` |
-| Traceability | CTFL 1.4.4 | The requirement-to-test matrix is built from stored links. | `CoverageCalculator` |
+| Traceability | CTFL 1.4.4 | The requirement-to-test matrix is built from stored links. A test may only list requirements whose coverage items it covers, so no requirement reads as covered by a test that doesn't test it. | `TestWriter`, `CoverageCalculator` |
 
 ## Test management
 
