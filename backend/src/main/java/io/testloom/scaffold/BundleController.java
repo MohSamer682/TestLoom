@@ -1,6 +1,7 @@
 package io.testloom.scaffold;
 
 import io.testloom.auth.CurrentUser;
+import io.testloom.core.model.Framework;
 import io.testloom.project.ProjectStore;
 import io.testloom.scaffold.BundleStore.Bundle;
 import io.testloom.scaffold.BundleStore.Summary;
@@ -45,7 +46,7 @@ public class BundleController {
     public ResponseEntity<byte[]> download(@PathVariable UUID id) throws IOException {
         Bundle b = bundles.owned(id, user.id());
         var out = new ByteArrayOutputStream();
-        String root = b.framework() == io.testloom.core.model.Framework.SELENIUM_JAVA ? "selenium-tests/" : "cypress-tests/";
+        String root = b.framework() == Framework.SELENIUM_JAVA ? "selenium-tests/" : "cypress-tests/";
         try (var zip = new ZipOutputStream(out)) {
             for (var f : b.files()) {
                 zip.putNextEntry(new ZipEntry(root + f.path()));

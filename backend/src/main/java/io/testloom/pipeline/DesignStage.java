@@ -13,6 +13,7 @@ import io.testloom.testcase.TestDesignStore.Item;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -44,7 +45,7 @@ public class DesignStage implements Stage {
         this.requirements = requirements;
         this.design = design;
         this.tx = tx;
-        this.maxTokens = p.llm() == null || p.llm().maxOutputTokens() <= 0 ? 8000 : p.llm().maxOutputTokens();
+        this.maxTokens = p.llm().maxOutputTokens();
     }
 
     @Override
@@ -131,7 +132,7 @@ public class DesignStage implements Stage {
                     errors.add(at + ".coverageItems[" + j + "] needs the expected result (test oracle).");
                 }
             }
-            TechniqueRules.check(c.technique(), items.stream().map(CItem::kind).filter(java.util.Objects::nonNull).toList())
+            TechniqueRules.check(c.technique(), items.stream().map(CItem::kind).filter(Objects::nonNull).toList())
                 .forEach(e -> errors.add(at + ": " + e));
             if (req != null && c.technique() == Technique.ACCEPTANCE_CRITERIA && items.size() < req.acceptanceCriteria().size()) {
                 errors.add(at + ": " + req.code() + " has " + req.acceptanceCriteria().size() + " acceptance criteria; give one coverage item for each.");

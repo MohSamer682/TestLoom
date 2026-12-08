@@ -14,6 +14,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeSet;
 
 /**
@@ -70,7 +71,7 @@ public record TestPlan(
         objectives.add("Verify that every approved requirement is met (" + approved.size() + " requirements).");
         objectives.add("Find defects in the test basis early through review (static testing) before tests are designed.");
         TreeSet<QualityCharacteristic> qcs = new TreeSet<>();
-        approved.stream().map(RequirementRef::qualityCharacteristic).filter(java.util.Objects::nonNull).forEach(qcs::add);
+        approved.stream().map(RequirementRef::qualityCharacteristic).filter(Objects::nonNull).forEach(qcs::add);
         if (!qcs.isEmpty()) {
             objectives.add("Evaluate the quality characteristics the basis names: " + String.join(", ", qcs.stream().map(TestPlan::words).toList()) + ".");
         }

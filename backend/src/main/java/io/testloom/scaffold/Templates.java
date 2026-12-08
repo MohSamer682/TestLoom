@@ -4,6 +4,7 @@ import io.testloom.core.model.Framework;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -22,7 +23,7 @@ public class Templates {
         };
     }
 
-    private final Map<Framework, Map<String, String>> cache = new java.util.EnumMap<>(Framework.class);
+    private final Map<Framework, Map<String, String>> cache = new EnumMap<>(Framework.class);
 
     public synchronized Map<String, String> files(Framework f) {
         return cache.computeIfAbsent(f, this::load);

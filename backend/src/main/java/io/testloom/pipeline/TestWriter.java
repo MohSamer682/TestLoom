@@ -64,14 +64,13 @@ public class TestWriter {
         this.design = design;
         this.cases = cases;
         this.tx = tx;
-        this.maxTokens = p.llm() == null || p.llm().maxOutputTokens() <= 0 ? 8000 : p.llm().maxOutputTokens();
+        this.maxTokens = p.llm().maxOutputTokens();
     }
 
     /** Uncovered items of approved requirements, in design order. */
     public List<Placed> uncovered(UUID project) {
         Set<String> approved = requirements.list(project).stream().filter(r -> r.status() == ReviewStatus.APPROVED).map(Requirement::code).collect(Collectors.toSet());
-        Set<String> hit = cases.list(project).stream().filter(t -> t.status() != ReviewStatus.REJECTED)
-            .flatMap(t -> t.coverageItemCodes().stream()).collect(Collectors.toSet());
+        Set<String> hit = cases.coveredItemCodes(project);
         return design.list(project).stream().filter(c -> approved.contains(c.requirementCode()))
             .flatMap(c -> c.items().stream().map(i -> new Placed(i, c))).filter(p -> !hit.contains(p.item().code())).toList();
     }

@@ -7,6 +7,7 @@ import io.testloom.core.model.CoverageItemKind;
 import io.testloom.core.model.Priority;
 import io.testloom.core.model.ReviewStatus;
 import io.testloom.core.model.Technique;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -57,7 +58,7 @@ public final class CoverageCalculator {
             .toList();
 
         Map<Technique, List<PlacedItem>> byTechnique = new LinkedHashMap<>();
-        items.forEach(i -> byTechnique.computeIfAbsent(i.technique(), t -> new java.util.ArrayList<>()).add(i));
+        items.forEach(i -> byTechnique.computeIfAbsent(i.technique(), t -> new ArrayList<>()).add(i));
         List<TechniqueCoverage> techniques = byTechnique.entrySet().stream()
             .map(e -> new TechniqueCoverage(e.getKey(), measures(e.getKey(), e.getValue(), hit)))
             .toList();

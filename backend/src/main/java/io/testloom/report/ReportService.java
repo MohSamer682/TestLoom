@@ -4,7 +4,6 @@ import io.testloom.core.coverage.CoverageCalculator;
 import io.testloom.core.coverage.CoverageReport;
 import io.testloom.core.model.Framework;
 import io.testloom.core.model.Priority;
-import io.testloom.core.model.ReviewStatus;
 import io.testloom.core.plan.ExitCriteria;
 import io.testloom.core.plan.TestPlan;
 import io.testloom.core.report.TestCompletionReport;
@@ -12,11 +11,12 @@ import io.testloom.ingest.DocumentStore;
 import io.testloom.project.ProjectStore;
 import io.testloom.requirement.RequirementStore;
 import io.testloom.requirement.RequirementStore.Requirement;
+import io.testloom.scaffold.BundleStore;
 import io.testloom.testcase.TestCaseStore;
 import io.testloom.testcase.TestDesignStore;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /** Coverage, the test plan and the test completion report, each counted from stored data. */
@@ -28,15 +28,15 @@ public class ReportService {
     private final RequirementStore requirements;
     private final TestDesignStore design;
     private final TestCaseStore cases;
-    private final JdbcClient db;
+    private final BundleStore bundles;
 
-    public ReportService(ProjectStore projects, DocumentStore documents, RequirementStore requirements, TestDesignStore design, TestCaseStore cases, JdbcClient db) {
+    public ReportService(ProjectStore projects, DocumentStore documents, RequirementStore requirements, TestDesignStore design, TestCaseStore cases, BundleStore bundles) {
         this.projects = projects;
         this.documents = documents;
         this.requirements = requirements;
         this.design = design;
         this.cases = cases;
-        this.db = db;
+        this.bundles = bundles;
     }
 
     public CoverageReport coverage(UUID project) {
@@ -47,10 +47,9 @@ public class ReportService {
             cases.list(project).stream().map(t -> new CoverageCalculator.CaseView(t.code(), t.status(), t.requirementCodes(), t.coverageItemCodes())).toList());
     }
 
-    public TestPlan plan(UUID project, UUID owner) {
-        var p = projects.get(project, owner);
-        List<Framework> frameworks = db.sql("SELECT DISTINCT framework FROM automation_bundle WHERE project_id = ? ORDER BY framework").param(project)
-            .query(String.class).list().stream().map(Framework::valueOf).toList();
+    public TestPlan plan(UUID project) {
+        var p = projects.getUnscoped(project);
+        List<Framework> frameworks = bundles.list(project).stream().map(BundleStore.Summary::framework).distinct().sorted(Comparator.comparing(Framework::name)).toList();
         return TestPlan.build(new TestPlan.ProjectInfo(p.name(), p.description().isBlank() ? "No description yet." : p.description(), p.sutNotes()),
             documents.list(project).stream().map(d -> new TestPlan.DocumentRef(d.filename(), d.kind())).toList(),
             requirements.list(project).stream().map(ReportService::ref).toList(),
@@ -60,7 +59,7 @@ public class ReportService {
 
     public TestCompletionReport completion(UUID project) {
         int openHigh = (int) requirements.findings(project).stream().filter(f -> f.severity() == Priority.HIGH && !f.resolved()).count();
-        var results = cases.list(project).stream().filter(t -> t.status() != ReviewStatus.REJECTED)
+        var results = cases.list(project).stream().filter(TestCaseStore.TestCase::live)
             .map(t -> new TestCompletionReport.CaseResult(t.code(), t.priority(), t.executionStatus())).toList();
         return TestCompletionReport.build(coverage(project), results, openHigh, ExitCriteria.DEFAULT);
     }

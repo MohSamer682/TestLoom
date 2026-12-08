@@ -4,7 +4,6 @@ import io.testloom.config.TestLoomProperties;
 import io.testloom.core.automation.BundleChecks;
 import io.testloom.core.automation.FileBlocks;
 import io.testloom.core.model.Framework;
-import io.testloom.core.model.ReviewStatus;
 import io.testloom.llm.LlmRequest;
 import io.testloom.scaffold.BundleStore;
 import io.testloom.scaffold.BundleStore.BundleFile;
@@ -32,7 +31,7 @@ public class AutomateStage implements Stage {
         this.cases = cases;
         this.bundles = bundles;
         this.templates = templates;
-        this.maxTokens = p.llm() == null || p.llm().maxOutputTokens() <= 0 ? 8000 : p.llm().maxOutputTokens();
+        this.maxTokens = p.llm().maxOutputTokens();
     }
 
     @Override
@@ -43,7 +42,7 @@ public class AutomateStage implements Stage {
     @Override
     public String run(Context ctx) {
         List<TestCase> candidates = cases.list(ctx.projectId()).stream()
-            .filter(t -> t.status() != ReviewStatus.REJECTED && t.automationCandidate()).toList();
+            .filter(t -> t.live() && t.automationCandidate()).toList();
         if (candidates.isEmpty()) {
             throw new StageException("No test case is an automation candidate. Generate tests first, or check their automation rationale.");
         }
