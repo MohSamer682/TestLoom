@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { formatDate } from '../lib/format'
 import { keys, useProjects } from '../lib/queries'
@@ -17,6 +18,7 @@ export function ProjectsPage() {
   const remove = useMutation({
     mutationFn: (id: string) => api(`/projects/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
+      toast.success(`Deleted ${toDelete?.name ?? 'the project'}`)
       setToDelete(null)
       return queryClient.invalidateQueries({ queryKey: keys.projects })
     },
@@ -86,6 +88,7 @@ function NewProject({ onClose }: { onClose: () => void }) {
   const create = useMutation({
     mutationFn: () => api<Project>('/projects', { method: 'POST', json: { name: name.trim(), description, sutNotes } }),
     onSuccess: async (project) => {
+      toast.success(`Created ${project.name}`)
       await queryClient.invalidateQueries({ queryKey: keys.projects })
       navigate(`/projects/${project.id}/documents`)
     },

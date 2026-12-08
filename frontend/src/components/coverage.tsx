@@ -1,14 +1,14 @@
 import { coverageText, percent, plural } from '../lib/format'
 import type { CoverageReport, Ratio } from '../types'
 
-/** One small cell per coverage item: filled when a test covers it, open when not. */
+/** A short bar of how many coverage items have a test; amber until every one does. */
 export function Weave({ items }: { items: { covered: boolean }[] }) {
   if (items.length === 0) return <span className="weave-text">Not designed yet</span>
   const covered = items.filter((item) => item.covered).length
   return (
     <span className="weave-wrap">
-      <span className="weave" aria-hidden="true">
-        {items.map((item, index) => <i key={index} className={item.covered ? undefined : 'open'} />)}
+      <span className={`weave${covered < items.length ? ' partial' : ''}`} aria-hidden="true">
+        <span style={{ width: `${(covered / items.length) * 100}%` }} />
       </span>
       <span className="weave-text">
         {covered} of {items.length}<span className="visually-hidden"> coverage items covered</span>
