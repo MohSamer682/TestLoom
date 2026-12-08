@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api'
 import { executionLabel, plural, statusLabel, techniqueLabel } from '../../lib/format'
-import { keys, useSuites, useTestCases } from '../../lib/queries'
+import { useProjectMutation, useSuites, useTestCases } from '../../lib/queries'
 import type { ExecutionStatus, ReviewStatus, Technique, TestCase, TestStep } from '../../types'
-import { Check, CheckCheck, FileSpreadsheet, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { Chevron, Empty, ErrorNotice, Field, PriorityTag, Skeleton, StatusBadge } from '../../components/ui'
+import { CheckCheck, FileSpreadsheet, Plus, Trash2 } from 'lucide-react'
+import { Chevron, Empty, ErrorNotice, Field, PriorityTag, ReviewActions, Skeleton, StatusBadge } from '../../components/ui'
 import type { StationProps } from './Workspace'
 
 export function TestsStation({ projectId }: StationProps) {
@@ -16,12 +15,7 @@ export function TestsStation({ projectId }: StationProps) {
   const [technique, setTechnique] = useState<Technique | 'ALL'>('ALL')
   const [status, setStatus] = useState<ReviewStatus | 'ALL'>('ALL')
   const [open, setOpen] = useState<string | null>(null)
-  const queryClient = useQueryClient()
-
-  const approveAll = useMutation({
-    mutationFn: () => api(`/projects/${projectId}/test-cases/approve-all`, { method: 'POST' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.projectData(projectId) }),
-  })
+  const approveAll = useProjectMutation(projectId, () => api(`/projects/${projectId}/test-cases/approve-all`, { method: 'POST' }))
 
   if (testCases.isPending || suites.isPending) return <Skeleton rows={6} label="Loading test cases" />
   if (testCases.isError || suites.isError) return <ErrorNotice error={testCases.error ?? suites.error} />
@@ -118,14 +112,8 @@ function CaseRow({ projectId, testCase, open, onToggle }: {
   projectId: string; testCase: TestCase; open: boolean; onToggle: () => void
 }) {
   const [editing, setEditing] = useState(false)
-  const queryClient = useQueryClient()
-  const patch = useMutation({
-    mutationFn: (body: Partial<TestCase>) => api(`/test-cases/${testCase.id}`, { method: 'PATCH', json: body }),
-    onSuccess: () => {
-      setEditing(false)
-      return queryClient.invalidateQueries({ queryKey: keys.projectData(projectId) })
-    },
-  })
+  const patch = useProjectMutation(projectId,
+    (body: Partial<TestCase>) => api(`/test-cases/${testCase.id}`, { method: 'PATCH', json: body }), () => setEditing(false))
   const bodyId = `case-${testCase.id}`
 
   return (
@@ -188,17 +176,8 @@ function CaseRow({ projectId, testCase, open, onToggle }: {
                 </div>
                 <Execution testCase={testCase} saving={patch.isPending} onSave={(body) => patch.mutate(body)} />
                 <ErrorNotice error={patch.error} />
-                <div className="form-actions">
-                  {testCase.status !== 'APPROVED' && (
-                    <button className="btn btn-primary btn-small" disabled={patch.isPending}
-                      onClick={() => patch.mutate({ status: 'APPROVED' })}><Check className="icon" aria-hidden="true" />Approve</button>
-                  )}
-                  {testCase.status !== 'REJECTED' && (
-                    <button className="btn btn-small btn-danger" disabled={patch.isPending}
-                      onClick={() => patch.mutate({ status: 'REJECTED' })}><X className="icon" aria-hidden="true" />Reject</button>
-                  )}
-                  <button className="btn btn-small" onClick={() => setEditing(true)}><Pencil className="icon" aria-hidden="true" />Edit</button>
-                </div>
+                <ReviewActions status={testCase.status} busy={patch.isPending}
+                  onReview={(status) => patch.mutate({ status })} onEdit={() => setEditing(true)} />
               </>
             )}
         </div>
