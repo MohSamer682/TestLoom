@@ -56,6 +56,10 @@ public class RunService {
             case ANALYSE -> List.of(StageName.ANALYSE);
             case GENERATE_TESTS -> List.of(StageName.DESIGN, StageName.WRITE, StageName.GAP_FILL);
             case AUTOMATE -> List.of(StageName.AUTOMATE);
+            case BUSINESS_ANALYSIS -> List.of(StageName.BUSINESS_ANALYSIS);
+            case REVISE_ANALYSIS -> List.of(StageName.REVISE_ANALYSIS);
+            case PLAN_TESTS -> List.of(StageName.PLAN_TESTS);
+            case REVISE_TEST_PLAN -> List.of(StageName.REVISE_TEST_PLAN);
         };
     }
 
@@ -69,8 +73,9 @@ public class RunService {
         if (runs.running(project)) {
             throw new ConflictException("A run is already in progress for this project.");
         }
-        LlmClient llm = client(request.providerKeyId(), owner);
         List<StageName> plan = plan(request.kind());
+        stages.get(plan.get(0)).check(project);
+        LlmClient llm = client(request.providerKeyId(), owner);
         UUID id = runs.create(project, request.providerKeyId(), request.kind(), request.framework(), request.replace(), plan);
         executor.submit(() -> execute(id, project, llm, request, plan));
         return runs.get(id);

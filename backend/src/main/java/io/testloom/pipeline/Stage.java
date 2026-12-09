@@ -12,6 +12,10 @@ public interface Stage {
 
     String run(Context context);
 
+    /** Refuses the run before it starts when the project is not ready for this stage. */
+    default void check(UUID projectId) {
+    }
+
     record Context(UUID projectId, LlmClient llm, Framework framework, boolean replace, Consumer<String> progress) {
     }
 }
