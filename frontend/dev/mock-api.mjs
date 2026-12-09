@@ -182,7 +182,7 @@ function write(project, skip) {
           { action: 'Sign in as the employee and open “New leave request”.', testData: '', expectedResult: '' },
           { action: `Enter the test data and submit.`, testData: item.data, expectedResult: item.expected },
         ],
-        priority: req.priority, polarity: negative ? 'NEGATIVE' : 'POSITIVE', technique: condition.technique,
+        priority: req.priority, polarity: negative ? 'NEGATIVE' : 'POSITIVE', executionStatus: 'NOT_RUN', technique: condition.technique,
         requirementCodes: [req.code], coverageItemCodes: [item.code, ...states],
         automationCandidate: !KEEP_MANUAL.has(condition.technique),
         automationRationale: KEEP_MANUAL.has(condition.technique)

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { itemKindLabel, percent, plural, techniqueLabel } from '../../lib/format'
 import { useCoverage } from '../../lib/queries'
@@ -6,6 +7,8 @@ import { Empty, ErrorNotice, Notice, Skeleton } from '../../components/ui'
 import { Meter, TraceMatrix } from '../../components/coverage'
 import { RunLauncher } from '../../components/RunLauncher'
 import type { StationProps } from './Workspace'
+
+const CoverageChart = lazy(() => import('../../components/CoverageChart'))
 
 export function CoverageStation({ projectId, runs }: StationProps) {
   const coverage = useCoverage(projectId)
@@ -45,6 +48,20 @@ export function CoverageStation({ projectId, runs }: StationProps) {
       {report.techniques.length > 0 && (
         <section className="sheet">
           <div className="sheet-head"><h2>By test technique</h2></div>
+          <div className="sheet-pad stack-tight" style={{ borderBottom: '1px solid var(--line)' }}>
+            <div className="chart" role="img" aria-label={`Coverage items by technique: ${report.techniques.map(({ technique, measures }) => {
+              const covered = measures.reduce((sum, m) => sum + m.covered, 0), total = measures.reduce((sum, m) => sum + m.total, 0)
+              return `${techniqueLabel(technique)} ${covered} of ${total}`
+            }).join('; ')}`}>
+              <Suspense fallback={null}>
+                <CoverageChart rows={report.techniques.map(({ technique, measures }) => {
+                  const covered = measures.reduce((sum, m) => sum + m.covered, 0)
+                  return { name: techniqueLabel(technique), covered, open: measures.reduce((sum, m) => sum + m.total, 0) - covered }
+                })} />
+              </Suspense>
+            </div>
+            <p className="legend" aria-hidden="true"><span><i style={{ background: 'var(--thread)' }} />Covered</span><span><i style={{ background: 'var(--gap)' }} />No test yet</span></p>
+          </div>
           <ul className="rows">
             {report.techniques.map(({ technique, measures }) => (
               <li key={technique} className="row cols-technique">

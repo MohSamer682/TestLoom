@@ -23,7 +23,8 @@ it('signs the user out of the screen and forgets what was loaded for them', asyn
   client.setQueryData(keys.projects, [{ id: 'p1', name: 'Payroll' }])
   render(<QueryClientProvider client={client}><MemoryRouter><Gate /></MemoryRouter></QueryClientProvider>)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Account: Mona Adel' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
 
   expect(await screen.findByText('Signed out')).toBeInTheDocument()
   expect(client.getQueryData(keys.projects)).toBeUndefined()

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { api } from '../api'
 import { providerLabel } from '../lib/format'
 import { keys, useProviderKeys } from '../lib/queries'
@@ -16,6 +17,7 @@ export function SettingsPage() {
   const remove = useMutation({
     mutationFn: (id: string) => api(`/provider-keys/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
+      toast.success('AI key removed')
       setToDelete(null)
       return queryClient.invalidateQueries({ queryKey: keys.providerKeys })
     },
@@ -104,6 +106,7 @@ function AddKey() {
       method: 'POST', json: { ...form, baseUrl: custom ? form.baseUrl : undefined },
     }),
     onSuccess: () => {
+      toast.success(`Saved the ${form.label || 'new'} key`)
       setForm(blank)
       return queryClient.invalidateQueries({ queryKey: keys.providerKeys })
     },
