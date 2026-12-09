@@ -1,0 +1,387 @@
+{
+ "testCases": [
+  {
+   "title": "Registered customer receives a reset link",
+   "objective": "Registered customer receives a reset link",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "A reset link is issued for the account",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the customer's inbox",
+     "testData": "",
+     "expectedResult": "An email with a reset link has arrived and says the link expires after 30 minutes"
+    }
+   ],
+   "polarity": "POSITIVE",
+   "technique": "ACCEPTANCE_CRITERIA",
+   "requirementCodes": [
+    "REQ-001"
+   ],
+   "coverageItemCodes": [
+    "CI-001"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  },
+  {
+   "title": "Unknown email shows the same confirmation",
+   "objective": "Unknown email shows the same confirmation",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The account password is unchanged",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Ask for a reset again with an email that has no account",
+     "testData": "nobody@example.com",
+     "expectedResult": "The same confirmation message is shown, word for word"
+    }
+   ],
+   "polarity": "NEGATIVE",
+   "technique": "ACCEPTANCE_CRITERIA",
+   "requirementCodes": [
+    "REQ-002"
+   ],
+   "coverageItemCodes": [
+    "CI-002"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  },
+  {
+   "title": "Password that meets the rules is accepted",
+   "objective": "Password that meets the rules is accepted",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The password is Summer2026",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "Summer2026",
+     "expectedResult": "The password is accepted"
+    },
+    {
+     "action": "Sign in with the new password",
+     "testData": "Summer2026",
+     "expectedResult": "The customer is signed in"
+    }
+   ],
+   "polarity": "POSITIVE",
+   "technique": "ACCEPTANCE_CRITERIA",
+   "requirementCodes": [
+    "REQ-003",
+    "REQ-001"
+   ],
+   "coverageItemCodes": [
+    "CI-003"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  },
+  {
+   "title": "Shortest and longest allowed passwords",
+   "objective": "Shortest and longest allowed passwords",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The password is the 64-character value",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "abcdefg1",
+     "expectedResult": "The password is accepted"
+    },
+    {
+     "action": "Request a new link and set a 64-character password",
+     "testData": "63 letters followed by 1",
+     "expectedResult": "The password is accepted"
+    }
+   ],
+   "polarity": "POSITIVE",
+   "technique": "BVA_2_VALUE",
+   "requirementCodes": [
+    "REQ-003"
+   ],
+   "coverageItemCodes": [
+    "CI-005",
+    "CI-006"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": true
+   }
+  },
+  {
+   "title": "Passwords just outside the length range",
+   "objective": "Passwords just outside the length range",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The account password is unchanged",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "abcdef1",
+     "expectedResult": "The password is refused and the length rule is shown"
+    },
+    {
+     "action": "Enter a 65-character password and save",
+     "testData": "64 letters followed by 1",
+     "expectedResult": "The password is refused and the length rule is shown"
+    }
+   ],
+   "polarity": "NEGATIVE",
+   "technique": "BVA_2_VALUE",
+   "requirementCodes": [
+    "REQ-003"
+   ],
+   "coverageItemCodes": [
+    "CI-004",
+    "CI-007"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": true
+   }
+  },
+  {
+   "title": "Valid password partition",
+   "objective": "Valid password partition",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The password is Summer2026",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "Summer2026",
+     "expectedResult": "The password is accepted"
+    }
+   ],
+   "polarity": "POSITIVE",
+   "technique": "EQUIVALENCE_PARTITIONING",
+   "requirementCodes": [
+    "REQ-003"
+   ],
+   "coverageItemCodes": [
+    "CI-008"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  },
+  {
+   "title": "Too short password is refused",
+   "objective": "Too short password is refused",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The account password is unchanged",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "Sun1",
+     "expectedResult": "The password is refused and the length rule is shown"
+    }
+   ],
+   "polarity": "NEGATIVE",
+   "technique": "EQUIVALENCE_PARTITIONING",
+   "requirementCodes": [
+    "REQ-003"
+   ],
+   "coverageItemCodes": [
+    "CI-009"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  },
+  {
+   "title": "Too long password is refused",
+   "objective": "Too long password is refused",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The account password is unchanged",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "70 letters followed by 1",
+     "expectedResult": "The password is refused and the length rule is shown"
+    }
+   ],
+   "polarity": "NEGATIVE",
+   "technique": "EQUIVALENCE_PARTITIONING",
+   "requirementCodes": [
+    "REQ-003"
+   ],
+   "coverageItemCodes": [
+    "CI-010"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  },
+  {
+   "title": "Password without a digit is refused",
+   "objective": "Password without a digit is refused",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The account password is unchanged",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "SummerTime",
+     "expectedResult": "The password is refused and the digit rule is shown"
+    }
+   ],
+   "polarity": "NEGATIVE",
+   "technique": "EQUIVALENCE_PARTITIONING",
+   "requirementCodes": [
+    "REQ-003"
+   ],
+   "coverageItemCodes": [
+    "CI-011"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  },
+  {
+   "title": "A used reset link cannot be used again",
+   "objective": "A used reset link cannot be used again",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The password is Summer2026",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "Summer2026",
+     "expectedResult": "The password is accepted"
+    },
+    {
+     "action": "Open the same reset link again",
+     "testData": "",
+     "expectedResult": "No new password can be set"
+    }
+   ],
+   "polarity": "NEGATIVE",
+   "technique": "ACCEPTANCE_CRITERIA",
+   "requirementCodes": [
+    "REQ-004"
+   ],
+   "coverageItemCodes": [
+    "CI-012"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  }
+ ]
+}

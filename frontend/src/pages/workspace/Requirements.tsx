@@ -1,14 +1,13 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api'
 import {
   findingLabel, itemKindLabel, plural, priorityLabel, qualityLabel, requirementTypeLabel, statusLabel, techniqueLabel,
 } from '../../lib/format'
-import { keys, useConditions, useFindings, useRequirements } from '../../lib/queries'
+import { useConditions, useFindings, useProjectMutation, useRequirements } from '../../lib/queries'
 import type { Finding, Priority, Requirement, ReviewStatus, TestCondition } from '../../types'
-import { Check, CheckCheck, Pencil, X } from 'lucide-react'
-import { Chevron, Empty, ErrorNotice, Field, Notice, PriorityTag, Skeleton, StatusBadge } from '../../components/ui'
+import { CheckCheck } from 'lucide-react'
+import { Chevron, Empty, ErrorNotice, Field, Notice, PriorityTag, ReviewActions, Skeleton, StatusBadge } from '../../components/ui'
 import { Weave } from '../../components/coverage'
 import { RunLauncher } from '../../components/RunLauncher'
 import type { StationProps } from './Workspace'
@@ -22,12 +21,7 @@ export function RequirementsStation({ projectId, runs }: StationProps) {
   const conditions = useConditions(projectId)
   const [filter, setFilter] = useState<Filter>('ALL')
   const [open, setOpen] = useState<string | null>(null)
-  const queryClient = useQueryClient()
-
-  const approveAll = useMutation({
-    mutationFn: () => api(`/projects/${projectId}/requirements/approve-all`, { method: 'POST' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.projectData(projectId) }),
-  })
+  const approveAll = useProjectMutation(projectId, () => api(`/projects/${projectId}/requirements/approve-all`, { method: 'POST' }))
 
   const findingsByCode = useMemo(() => groupBy(findings.data ?? [], (f) => f.requirementCode ?? ''), [findings.data])
   const conditionsByCode = useMemo(() => groupBy(conditions.data ?? [], (c) => c.requirementCode), [conditions.data])
@@ -122,14 +116,8 @@ function RequirementRow({ projectId, requirement, findings, conditions, open, on
   open: boolean; onToggle: () => void
 }) {
   const [editing, setEditing] = useState(false)
-  const queryClient = useQueryClient()
-  const patch = useMutation({
-    mutationFn: (body: Partial<Requirement>) => api(`/requirements/${requirement.id}`, { method: 'PATCH', json: body }),
-    onSuccess: () => {
-      setEditing(false)
-      return queryClient.invalidateQueries({ queryKey: keys.projectData(projectId) })
-    },
-  })
+  const patch = useProjectMutation(projectId,
+    (body: Partial<Requirement>) => api(`/requirements/${requirement.id}`, { method: 'PATCH', json: body }), () => setEditing(false))
   const items = conditions.flatMap((c) => c.coverageItems)
   const bodyId = `req-${requirement.id}`
 
@@ -200,17 +188,8 @@ function RequirementRow({ projectId, requirement, findings, conditions, open, on
                 )}
 
                 <ErrorNotice error={patch.error} />
-                <div className="form-actions">
-                  {requirement.status !== 'APPROVED' && (
-                    <button className="btn btn-primary btn-small" disabled={patch.isPending}
-                      onClick={() => patch.mutate({ status: 'APPROVED' })}><Check className="icon" aria-hidden="true" />Approve</button>
-                  )}
-                  {requirement.status !== 'REJECTED' && (
-                    <button className="btn btn-small btn-danger" disabled={patch.isPending}
-                      onClick={() => patch.mutate({ status: 'REJECTED' })}><X className="icon" aria-hidden="true" />Reject</button>
-                  )}
-                  <button className="btn btn-small" onClick={() => setEditing(true)}><Pencil className="icon" aria-hidden="true" />Edit</button>
-                </div>
+                <ReviewActions status={requirement.status} busy={patch.isPending}
+                  onReview={(status) => patch.mutate({ status })} onEdit={() => setEditing(true)} />
               </>
             )}
         </div>
@@ -279,11 +258,7 @@ export function riskLevel(likelihood: Priority, impact: Priority): Priority {
 }
 
 function FindingNotice({ projectId, finding, plain }: { projectId: string; finding: Finding; plain?: boolean }) {
-  const queryClient = useQueryClient()
-  const resolve = useMutation({
-    mutationFn: (resolved: boolean) => api(`/findings/${finding.id}`, { method: 'PATCH', json: { resolved } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.projectData(projectId) }),
-  })
+  const resolve = useProjectMutation(projectId, (resolved: boolean) => api(`/findings/${finding.id}`, { method: 'PATCH', json: { resolved } }))
   const body = (
     <div className="spread" style={{ alignItems: 'flex-start', gap: 12 }}>
       <FindingText finding={finding} />

@@ -37,6 +37,9 @@ public class AnalyseStage implements Stage {
     public record Find(String requirementRef, FindingCategory category, Priority severity, String description, String suggestion) {
     }
 
+    private record Part(String source, String text) {
+    }
+
     private final DocumentStore documents;
     private final ProjectStore projects;
     private final RequirementStore requirements;
@@ -49,8 +52,8 @@ public class AnalyseStage implements Stage {
         this.projects = projects;
         this.requirements = requirements;
         this.tx = tx;
-        this.chunkChars = p.llm() == null || p.llm().chunkChars() <= 0 ? 24000 : p.llm().chunkChars();
-        this.maxTokens = p.llm() == null || p.llm().maxOutputTokens() <= 0 ? 8000 : p.llm().maxOutputTokens();
+        this.chunkChars = p.llm().chunkChars();
+        this.maxTokens = p.llm().maxOutputTokens();
     }
 
     @Override
@@ -65,17 +68,17 @@ public class AnalyseStage implements Stage {
             throw new StageException("Add at least one document before analysing.");
         }
         var project = projects.getUnscoped(ctx.projectId());
-        List<String[]> chunks = new ArrayList<>();
+        List<Part> parts = new ArrayList<>();
         for (var d : docs) {
-            for (String c : Chunker.split(d.content(), chunkChars)) {
-                chunks.add(new String[] {d.filename() + " (" + d.kind() + ")", c});
+            for (String text : Chunker.split(d.content(), chunkChars)) {
+                parts.add(new Part(d.filename() + " (" + d.kind() + ")", text));
             }
         }
         List<Reply> replies = new ArrayList<>();
-        for (int i = 0; i < chunks.size(); i++) {
-            ctx.progress().accept("Reading part " + (i + 1) + " of " + chunks.size());
-            String user = "Project: " + project.name() + "\n" + project.description() + "\n\nDocument: " + chunks.get(i)[0]
-                + " — part " + (i + 1) + " of " + chunks.size() + "\n\n<<<\n" + chunks.get(i)[1] + "\n>>>";
+        for (int i = 0; i < parts.size(); i++) {
+            ctx.progress().accept("Reading part " + (i + 1) + " of " + parts.size());
+            String user = "Project: " + project.name() + "\n" + project.description() + "\n\nDocument: " + parts.get(i).source()
+                + " — part " + (i + 1) + " of " + parts.size() + "\n\n<<<\n" + parts.get(i).text() + "\n>>>";
             replies.add(StructuredCaller.call(ctx.llm(), Prompts.ANALYSE, user, maxTokens, Reply.class, AnalyseStage::validate));
         }
         int total = replies.stream().mapToInt(r -> r.requirements().size()).sum();

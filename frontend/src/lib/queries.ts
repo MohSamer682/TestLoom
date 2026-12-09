@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../api'
 import type {
   Bundle, BundleSummary, CoverageReport, DocumentInfo, Finding, Project, ProviderKey,
@@ -24,6 +24,18 @@ export const keys = {
   testReport: (id: string) => ['project', id, 'data', 'test-report'] as const,
   bundle: (id: string) => ['bundle', id] as const,
   latestRun: (id: string) => ['project', id, 'latest-run'] as const,
+}
+
+/** A change to project data; everything a run can produce is refetched when it succeeds. */
+export function useProjectMutation<V = void>(projectId: string, mutationFn: (variables: V) => Promise<unknown>, onSuccess?: () => void) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      onSuccess?.()
+      return queryClient.invalidateQueries({ queryKey: keys.projectData(projectId) })
+    },
+  })
 }
 
 /** The signed-in user, or null when there is no session. */

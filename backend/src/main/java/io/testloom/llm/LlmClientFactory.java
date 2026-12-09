@@ -24,7 +24,6 @@ public class LlmClientFactory {
 
     public LlmClient forKey(UUID providerKeyId, UUID ownerId) {
         ProviderKeyStore.KeySecret k = keys.secret(providerKeyId, ownerId);
-        Duration timeout = properties.llm() == null || properties.llm().timeout() == null ? Duration.ofSeconds(120) : properties.llm().timeout();
-        return LlmClients.create(k.provider(), k.baseUrl(), k.model(), k.apiKey(), http, json, timeout, Duration.ofSeconds(2));
+        return LlmClients.create(k.provider(), k.baseUrl(), k.model(), k.apiKey(), http, json, properties.llm().timeout(), Duration.ofSeconds(2));
     }
 }

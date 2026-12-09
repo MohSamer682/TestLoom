@@ -1,7 +1,7 @@
 package io.testloom.scaffold;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import io.testloom.common.JsonColumns;
 import io.testloom.common.NotFoundException;
 import io.testloom.core.model.Framework;
 import java.sql.ResultSet;
@@ -27,9 +27,9 @@ public class BundleStore {
     }
 
     private final JdbcClient db;
-    private final ObjectMapper json;
+    private final JsonColumns json;
 
-    public BundleStore(JdbcClient db, ObjectMapper json) {
+    public BundleStore(JdbcClient db, JsonColumns json) {
         this.db = db;
         this.json = json;
     }
@@ -37,7 +37,7 @@ public class BundleStore {
     public UUID insert(UUID project, Framework framework, List<BundleFile> files, List<String> codes, List<String> warnings) {
         UUID id = UUID.randomUUID();
         db.sql("INSERT INTO automation_bundle (id, project_id, framework, files, automated_codes, warnings, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-            .params(id, project, framework.name(), write(files), write(codes), write(warnings), Timestamp.from(Instant.now())).update();
+            .params(id, project, framework.name(), json.write(files), json.write(codes), json.write(warnings), Timestamp.from(Instant.now())).update();
         return id;
     }
 
@@ -52,24 +52,8 @@ public class BundleStore {
     }
 
     private Bundle row(ResultSet rs, int n) throws SQLException {
-        List<BundleFile> files = read(rs.getString("files"), new TypeReference<>() { });
+        List<BundleFile> files = json.read(rs.getString("files"), new TypeReference<>() { });
         return new Bundle(rs.getObject("id", UUID.class), Framework.valueOf(rs.getString("framework")), rs.getTimestamp("created_at").toInstant(), files.size(),
-            read(rs.getString("automated_codes"), new TypeReference<>() { }), read(rs.getString("warnings"), new TypeReference<>() { }), files);
-    }
-
-    private String write(Object o) {
-        try {
-            return json.writeValueAsString(o);
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private <T> T read(String s, TypeReference<T> t) {
-        try {
-            return json.readValue(s, t);
-        } catch (Exception e) {
-            throw new IllegalStateException("Stored JSON is unreadable", e);
-        }
+            json.read(rs.getString("automated_codes"), new TypeReference<>() { }), json.read(rs.getString("warnings"), new TypeReference<>() { }), files);
     }
 }

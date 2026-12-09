@@ -1,13 +1,16 @@
 package io.testloom.core.plan;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Exit criteria (definition of done) from ISTQB CTFL v4.0 section 5.1.3, with the thresholds a project agrees on. */
 public record ExitCriteria(int minRequirementCoveragePct, int minItemCoveragePct, boolean allHighRiskCovered,
                            int maxOpenHighFindings, boolean allHighPriorityExecuted, int maxFailedHighPriority) {
 
     public static final ExitCriteria DEFAULT = new ExitCriteria(100, 90, true, 0, true, 0);
 
-    public java.util.List<String> describe() {
-        java.util.List<String> lines = new java.util.ArrayList<>();
+    public List<String> describe() {
+        List<String> lines = new ArrayList<>();
         lines.add("Requirement coverage of at least " + minRequirementCoveragePct + "%.");
         lines.add("Coverage item coverage of at least " + minItemCoveragePct + "%.");
         if (allHighRiskCovered) {

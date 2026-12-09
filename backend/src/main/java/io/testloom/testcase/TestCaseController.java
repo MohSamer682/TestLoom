@@ -16,7 +16,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -51,8 +50,7 @@ public class TestCaseController {
     @GetMapping("/projects/{id}/conditions")
     public List<ConditionView> conditions(@PathVariable UUID id) {
         projects.requireOwned(id, user.id());
-        Set<String> hit = cases.list(id).stream().filter(t -> t.status() != ReviewStatus.REJECTED)
-            .flatMap(t -> t.coverageItemCodes().stream()).collect(Collectors.toSet());
+        Set<String> hit = cases.coveredItemCodes(id);
         return design.list(id).stream().map(c -> new ConditionView(c.id(), c.code(), c.requirementCode(), c.description(), c.technique(), c.rationale(),
             c.items().stream().map(i -> new ItemView(i.code(), i.kind(), i.description(), i.testData(), i.expected(), hit.contains(i.code()))).toList())).toList();
     }

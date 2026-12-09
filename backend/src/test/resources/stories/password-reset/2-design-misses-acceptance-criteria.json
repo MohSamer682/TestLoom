@@ -1,0 +1,11 @@
+{"conditions":[
+ {"requirementCode":"REQ-001","description":"Reset email for a registered customer","technique":"ACCEPTANCE_CRITERIA","rationale":"The story states the criterion.",
+  "coverageItems":[{"kind":"ACCEPTANCE_CRITERION","description":"Known email gets a reset link that expires after 30 minutes","testData":"customer@example.com","expected":"An email with a reset link arrives; the link states it expires after 30 minutes"}]},
+ {"requirementCode":"REQ-002","description":"Confirmation for an unknown email","technique":"ACCEPTANCE_CRITERIA","rationale":"The story states the criterion.",
+  "coverageItems":[{"kind":"ACCEPTANCE_CRITERION","description":"Unknown email shows the same confirmation as a known one","testData":"nobody@example.com","expected":"The confirmation message is the same as for customer@example.com"}]},
+ {"requirementCode":"REQ-003","description":"Length of the new password","technique":"BVA_2_VALUE","rationale":"Ordered range 8 to 64.",
+  "coverageItems":[{"kind":"BOUNDARY_VALUE","description":"7 characters","testData":"abcdef1","expected":"The password is refused"},
+                   {"kind":"BOUNDARY_VALUE","description":"8 characters","testData":"abcdefg1","expected":"The password is accepted"}]},
+ {"requirementCode":"REQ-004","description":"Life of a reset link","technique":"STATE_TRANSITION","rationale":"The link has states.",
+  "coverageItems":[{"kind":"STATE","description":"Unused","testData":"","expected":""},
+                   {"kind":"VALID_TRANSITION","description":"Unused --set new password--> Used","testData":"A fresh link","expected":"The password is changed"}]}]}

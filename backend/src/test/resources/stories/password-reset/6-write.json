@@ -1,0 +1,85 @@
+{
+ "testCases": [
+  {
+   "title": "Reset link moves from unused to used",
+   "objective": "Reset link moves from unused to used",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The link is used",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "Summer2026",
+     "expectedResult": "The password is changed"
+    }
+   ],
+   "polarity": "POSITIVE",
+   "technique": "STATE_TRANSITION",
+   "requirementCodes": [
+    "REQ-004"
+   ],
+   "coverageItemCodes": [
+    "CI-013",
+    "CI-015",
+    "CI-014"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  },
+  {
+   "title": "A used link refuses a second password",
+   "objective": "A used link refuses a second password",
+   "preconditions": "A registered customer account exists for customer@example.com and the customer is on the sign-in page",
+   "postconditions": "The password is still Summer2026",
+   "steps": [
+    {
+     "action": "Choose 'Forgot password', enter the email and ask for a reset",
+     "testData": "customer@example.com",
+     "expectedResult": "The confirmation message is shown"
+    },
+    {
+     "action": "Open the reset link from the email",
+     "testData": "",
+     "expectedResult": "The form to set a new password is shown"
+    },
+    {
+     "action": "Enter the new password and save",
+     "testData": "Summer2026",
+     "expectedResult": "The password is changed"
+    },
+    {
+     "action": "Open the same link and try to set another password",
+     "testData": "Winter2026",
+     "expectedResult": "No new password can be set"
+    }
+   ],
+   "polarity": "NEGATIVE",
+   "technique": "STATE_TRANSITION",
+   "requirementCodes": [
+    "REQ-004"
+   ],
+   "coverageItemCodes": [
+    "CI-016"
+   ],
+   "automation": {
+    "executionFrequency": "HIGH",
+    "featureStability": "HIGH",
+    "needsHumanJudgement": false,
+    "repeatsWithManyDataSets": false
+   }
+  }
+ ]
+}

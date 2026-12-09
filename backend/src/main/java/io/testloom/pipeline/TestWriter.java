@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -64,14 +65,13 @@ public class TestWriter {
         this.design = design;
         this.cases = cases;
         this.tx = tx;
-        this.maxTokens = p.llm() == null || p.llm().maxOutputTokens() <= 0 ? 8000 : p.llm().maxOutputTokens();
+        this.maxTokens = p.llm().maxOutputTokens();
     }
 
     /** Uncovered items of approved requirements, in design order. */
     public List<Placed> uncovered(UUID project) {
         Set<String> approved = requirements.list(project).stream().filter(r -> r.status() == ReviewStatus.APPROVED).map(Requirement::code).collect(Collectors.toSet());
-        Set<String> hit = cases.list(project).stream().filter(t -> t.status() != ReviewStatus.REJECTED)
-            .flatMap(t -> t.coverageItemCodes().stream()).collect(Collectors.toSet());
+        Set<String> hit = cases.coveredItemCodes(project);
         return design.list(project).stream().filter(c -> approved.contains(c.requirementCode()))
             .flatMap(c -> c.items().stream().map(i -> new Placed(i, c))).filter(p -> !hit.contains(p.item().code())).toList();
     }
@@ -139,7 +139,11 @@ public class TestWriter {
             Condition c = e.getKey();
             Requirement r = reqs.get(c.requirementCode());
             sb.append("\n").append(c.code()).append(" for ").append(r.code()).append(" (").append(r.title()).append("; risk ").append(r.priority()).append(")\n")
-                .append("  Requirement: ").append(r.statement()).append("\n  Condition: ").append(c.description())
+                .append("  Feature: ").append(r.feature()).append("\n  Requirement: ").append(r.statement());
+            if (!r.acceptanceCriteria().isEmpty()) {
+                sb.append("\n  Acceptance criteria: ").append(String.join(" | ", r.acceptanceCriteria()));
+            }
+            sb.append("\n  Condition: ").append(c.description())
                 .append("\n  Technique: ").append(c.technique()).append('\n');
             for (Item i : e.getValue()) {
                 sb.append("  - ").append(i.code()).append(" ").append(i.kind()).append(": ").append(i.description());
@@ -198,6 +202,10 @@ public class TestWriter {
                     errors.add(at + " covers " + code + " but does not list its requirement " + itemRequirement.get(code) + ".");
                 }
             }
+            // Requirement coverage is counted from these links, so a code the test does not exercise would report false coverage.
+            Set<String> exercised = itemCodes.stream().map(itemRequirement::get).filter(Objects::nonNull).collect(Collectors.toSet());
+            reqCodes.stream().filter(code -> reqs.containsKey(code) && !exercised.contains(code))
+                .forEach(code -> errors.add(at + " lists " + code + " but covers none of its coverage items; list only the requirements it tests."));
             if (c.steps() != null) {
                 for (int j = 0; j < c.steps().size(); j++) {
                     if (c.steps().get(j).action() == null || c.steps().get(j).action().isBlank()) {

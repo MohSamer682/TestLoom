@@ -1,7 +1,7 @@
 package io.testloom.requirement;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import io.testloom.common.JsonColumns;
 import io.testloom.common.NotFoundException;
 import io.testloom.core.model.FindingCategory;
 import io.testloom.core.model.Priority;
@@ -26,10 +26,12 @@ public class RequirementStore {
     public record Finding(UUID id, String requirementCode, FindingCategory category, Priority severity, String description, String suggestion, boolean resolved) {
     }
 
-    private final JdbcClient db;
-    private final ObjectMapper json;
+    private static final TypeReference<List<String>> STRINGS = new TypeReference<>() { };
 
-    public RequirementStore(JdbcClient db, ObjectMapper json) {
+    private final JdbcClient db;
+    private final JsonColumns json;
+
+    public RequirementStore(JdbcClient db, JsonColumns json) {
         this.db = db;
         this.json = json;
     }
@@ -43,10 +45,6 @@ public class RequirementStore {
             .query(this::row).optional().orElseThrow(() -> new NotFoundException("This requirement does not exist or is not yours."));
     }
 
-    public UUID projectOf(UUID requirement) {
-        return db.sql("SELECT project_id FROM requirement WHERE id = ?").param(requirement).query(UUID.class).single();
-    }
-
     public int nextSeq(UUID project) {
         return db.sql("SELECT COALESCE(MAX(seq), 0) + 1 FROM requirement WHERE project_id = ?").param(project).query(Integer.class).single();
     }
@@ -58,7 +56,7 @@ public class RequirementStore {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
             .params(r.id(), project, seq, r.code(), r.title(), r.statement(), r.type().name(),
                 r.qualityCharacteristic() == null ? null : r.qualityCharacteristic().name(), r.feature(), r.likelihood().name(), r.impact().name(),
-                r.priority().name(), r.priorityRationale(), r.sourceRef(), write(r.acceptanceCriteria()), r.status().name())
+                r.priority().name(), r.priorityRationale(), r.sourceRef(), json.write(r.acceptanceCriteria()), r.status().name())
             .update();
     }
 
@@ -67,7 +65,7 @@ public class RequirementStore {
             UPDATE requirement SET title = ?, statement = ?, type = ?, quality_characteristic = ?, feature = ?, likelihood = ?, impact = ?,
               priority = ?, priority_rationale = ?, acceptance_criteria = ?, status = ? WHERE id = ?""")
             .params(r.title(), r.statement(), r.type().name(), r.qualityCharacteristic() == null ? null : r.qualityCharacteristic().name(),
-                r.feature(), r.likelihood().name(), r.impact().name(), r.priority().name(), r.priorityRationale(), write(r.acceptanceCriteria()),
+                r.feature(), r.likelihood().name(), r.impact().name(), r.priority().name(), r.priorityRationale(), json.write(r.acceptanceCriteria()),
                 r.status().name(), r.id())
             .update();
     }
@@ -108,22 +106,6 @@ public class RequirementStore {
         return new Requirement(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("title"), rs.getString("statement"),
             RequirementType.valueOf(rs.getString("type")), qc == null ? null : QualityCharacteristic.valueOf(qc), rs.getString("feature"),
             Priority.valueOf(rs.getString("likelihood")), Priority.valueOf(rs.getString("impact")), Priority.valueOf(rs.getString("priority")),
-            rs.getString("priority_rationale"), rs.getString("source_ref"), read(rs.getString("acceptance_criteria")), ReviewStatus.valueOf(rs.getString("status")));
-    }
-
-    private String write(List<String> list) {
-        try {
-            return json.writeValueAsString(list == null ? List.of() : list);
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private List<String> read(String s) {
-        try {
-            return json.readValue(s, new TypeReference<>() { });
-        } catch (Exception e) {
-            return List.of();
-        }
+            rs.getString("priority_rationale"), rs.getString("source_ref"), json.read(rs.getString("acceptance_criteria"), STRINGS), ReviewStatus.valueOf(rs.getString("status")));
     }
 }
