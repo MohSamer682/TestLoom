@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Check, Pencil, X } from 'lucide-react'
 import type { Priority, ReviewStatus } from '../types'
 import { priorityLabel, statusLabel } from '../lib/format'
+import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 
 export function Wordmark() {
   return (
@@ -40,11 +42,16 @@ export function Loading({ label = 'Loading' }: { label?: string }) {
 }
 
 type Tone = 'info' | 'ok' | 'gap' | 'bad'
+const toneIcon = { info: Info, ok: CircleCheck, gap: TriangleAlert, bad: CircleAlert } satisfies Record<Tone, LucideIcon>
 export function Notice({ tone = 'info', title, children }: { tone?: Tone; title?: string; children?: ReactNode }) {
+  const Icon = toneIcon[tone]
   return (
     <div className={`notice${tone === 'info' ? '' : ` notice-${tone}`}`} role={tone === 'bad' ? 'alert' : undefined}>
-      {title && <strong>{title}</strong>}
-      {children}
+      <Icon className="icon notice-icon" aria-hidden="true" />
+      <div>
+        {title && <strong>{title}</strong>}
+        {children}
+      </div>
     </div>
   )
 }
@@ -82,6 +89,25 @@ const statusTone: Record<ReviewStatus, string> = { NEEDS_REVIEW: 'badge-gap', AP
 export const StatusBadge = ({ status }: { status: ReviewStatus }) => (
   <span className={`badge ${statusTone[status]}`}>{statusLabel(status)}</span>
 )
+
+/** Approve, reject and edit buttons shared by requirements and test cases. */
+export function ReviewActions({ status, busy, onReview, onEdit }: {
+  status: ReviewStatus; busy: boolean; onReview: (status: ReviewStatus) => void; onEdit: () => void
+}) {
+  return (
+    <div className="form-actions">
+      {status !== 'APPROVED' && (
+        <button className="btn btn-primary btn-small" disabled={busy}
+          onClick={() => onReview('APPROVED')}><Check className="icon" aria-hidden="true" />Approve</button>
+      )}
+      {status !== 'REJECTED' && (
+        <button className="btn btn-small btn-danger" disabled={busy}
+          onClick={() => onReview('REJECTED')}><X className="icon" aria-hidden="true" />Reject</button>
+      )}
+      <button className="btn btn-small" onClick={onEdit}><Pencil className="icon" aria-hidden="true" />Edit</button>
+    </div>
+  )
+}
 
 export const PriorityTag = ({ priority }: { priority: Priority }) => (
   <span className="tag">{priorityLabel(priority)} risk</span>

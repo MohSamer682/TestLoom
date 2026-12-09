@@ -71,6 +71,10 @@ const stages: Record<StageName, string> = {
   WRITE: 'Write test cases',
   GAP_FILL: 'Fill coverage gaps',
   AUTOMATE: 'Write automation code',
+  BUSINESS_ANALYSIS: 'Extract modules, features and functionalities',
+  REVISE_ANALYSIS: 'Apply your comments to the analysis',
+  PLAN_TESTS: 'Write suites and test cases',
+  REVISE_TEST_PLAN: 'Apply your comments to the test plan',
 }
 export const stageLabel = (s: StageName) => stages[s]
 
@@ -82,11 +86,12 @@ export const frameworkLabel = (f: Framework) => frameworks[f]
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+/** A file-name-safe form of a project name. */
+export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project'
 
-const titleCase = (value: string) => value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ')
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export const executionLabel = (status: ExecutionStatus): string =>
   ({ NOT_RUN: 'Not run', PASSED: 'Passed', FAILED: 'Failed', BLOCKED: 'Blocked' })[status]
-export const levelLabel = (level: TestLevel): string => titleCase(level)
-export const testTypeLabel = (type: TestType): string => (type === 'BLACK_BOX' ? 'Black-box' : type === 'WHITE_BOX' ? 'White-box' : titleCase(type).replace('Non functional', 'Non-functional'))
+export const levelLabel = (level: TestLevel): string => sentence(level)
+export const testTypeLabel = (type: TestType): string => (type === 'BLACK_BOX' ? 'Black-box' : type === 'WHITE_BOX' ? 'White-box' : sentence(type).replace('Non functional', 'Non-functional'))

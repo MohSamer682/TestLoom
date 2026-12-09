@@ -1,6 +1,9 @@
 package io.testloom.project;
 
 import io.testloom.common.NotFoundException;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -39,7 +42,7 @@ public class ProjectStore {
             .orElseThrow(ProjectStore::missing);
     }
 
-    /** For background runs, which already checked ownership when they started. */
+    /** For callers that already checked ownership (a controller, or a run when it started). */
     public ProjectView getUnscoped(UUID id) {
         UUID owner = db.sql("SELECT owner_id FROM project WHERE id = ?").param(id).query(UUID.class).single();
         return get(id, owner);
@@ -56,7 +59,7 @@ public class ProjectStore {
     public ProjectView create(UUID owner, String name, String description, String sutNotes) {
         UUID id = UUID.randomUUID();
         db.sql("INSERT INTO project (id, owner_id, name, description, sut_notes, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-            .params(id, owner, name, description, sutNotes, java.sql.Timestamp.from(Instant.now())).update();
+            .params(id, owner, name, description, sutNotes, Timestamp.from(Instant.now())).update();
         return get(id, owner);
     }
 
@@ -66,7 +69,7 @@ public class ProjectStore {
         }
     }
 
-    private ProjectView row(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+    private ProjectView row(ResultSet rs, int n) throws SQLException {
         return new ProjectView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("description"), rs.getString("sut_notes"),
             rs.getTimestamp("created_at").toInstant(), new Counts(rs.getInt("documents"), rs.getInt("requirements"), rs.getInt("test_cases")));
     }

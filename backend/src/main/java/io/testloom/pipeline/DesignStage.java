@@ -13,6 +13,7 @@ import io.testloom.testcase.TestDesignStore.Item;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -44,7 +45,7 @@ public class DesignStage implements Stage {
         this.requirements = requirements;
         this.design = design;
         this.tx = tx;
-        this.maxTokens = p.llm() == null || p.llm().maxOutputTokens() <= 0 ? 8000 : p.llm().maxOutputTokens();
+        this.maxTokens = p.llm().maxOutputTokens();
     }
 
     @Override
@@ -96,7 +97,8 @@ public class DesignStage implements Stage {
         StringBuilder sb = new StringBuilder("Design test conditions for these approved requirements:\n");
         for (Requirement r : batch) {
             sb.append("\n").append(r.code()).append(" [").append(r.type()).append(r.qualityCharacteristic() == null ? "" : ", " + r.qualityCharacteristic())
-                .append(", risk ").append(r.priority()).append("] ").append(r.title()).append("\n  ").append(r.statement()).append('\n');
+                .append(", risk ").append(r.priority()).append("] ").append(r.title())
+                .append("\n  Feature: ").append(r.feature()).append("\n  ").append(r.statement()).append('\n');
             r.acceptanceCriteria().forEach(a -> sb.append("  - acceptance criterion: ").append(a).append('\n'));
         }
         return sb.toString();
@@ -131,14 +133,24 @@ public class DesignStage implements Stage {
                     errors.add(at + ".coverageItems[" + j + "] needs the expected result (test oracle).");
                 }
             }
-            TechniqueRules.check(c.technique(), items.stream().map(CItem::kind).filter(java.util.Objects::nonNull).toList())
+            TechniqueRules.check(c.technique(), items.stream().map(CItem::kind).filter(Objects::nonNull).toList())
                 .forEach(e -> errors.add(at + ": " + e));
             if (req != null && c.technique() == Technique.ACCEPTANCE_CRITERIA && items.size() < req.acceptanceCriteria().size()) {
                 errors.add(at + ": " + req.code() + " has " + req.acceptanceCriteria().size() + " acceptance criteria; give one coverage item for each.");
             }
         }
         Set<String> covered = reply.conditions().stream().map(Cond::requirementCode).collect(Collectors.toSet());
-        batch.stream().filter(r -> !covered.contains(r.code())).forEach(r -> errors.add(r.code() + " has no test condition; give it at least one."));
+        Set<String> acceptanceTested = reply.conditions().stream().filter(c -> c.technique() == Technique.ACCEPTANCE_CRITERIA)
+            .map(Cond::requirementCode).collect(Collectors.toSet());
+        for (Requirement r : batch) {
+            int criteria = r.acceptanceCriteria().size();
+            if (!covered.contains(r.code())) {
+                errors.add(r.code() + " has no test condition; give it at least one.");
+            } else if (criteria > 0 && !acceptanceTested.contains(r.code())) {
+                errors.add(r.code() + " has " + criteria + (criteria == 1 ? " acceptance criterion" : " acceptance criteria")
+                    + " but no ACCEPTANCE_CRITERIA condition; add one with an item for each criterion.");
+            }
+        }
         return errors;
     }
 }

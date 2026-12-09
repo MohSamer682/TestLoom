@@ -1,0 +1,85 @@
+package io.testloom.workflow;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.testloom.workflow.TestSuitePlan.Suite;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class WorkflowRulesTest {
+
+    private final ObjectMapper json = new ObjectMapper();
+
+    private BusinessAnalysis analysis() throws Exception {
+        return WorkflowRules.normalize(json.readValue(Fixtures.ANALYSIS, BusinessAnalysis.class));
+    }
+
+    @Test
+    void numbersNewItemsAndKeepsReusedIds() throws Exception {
+        BusinessAnalysis a = analysis();
+        assertEquals(List.of("MOD-1", "FEAT-1", "FN-1", "FN-2", "MOD-2", "FEAT-2", "FN-3"), List.copyOf(WorkflowRules.ids(a)));
+
+        var revised = json.readTree(Fixtures.ANALYSIS_REVISED).get("document");
+        BusinessAnalysis b = WorkflowRules.normalize(json.treeToValue(revised, BusinessAnalysis.class));
+        assertEquals(List.of("FN-1", "FN-2", "FN-3", "FN-4"), b.functionalities().stream().map(BusinessAnalysis.Functionality::id).toList());
+    }
+
+    @Test
+    void aDuplicatedIdIsRenumbered() throws Exception {
+        String twice = Fixtures.ANALYSIS.replace("\"id\":\"new\",\"name\":\"Leave requests\"", "\"id\":\"MOD-7\",\"name\":\"Leave requests\"")
+            .replace("\"id\":\"new\",\"name\":\"Approvals\"", "\"id\":\"MOD-7\",\"name\":\"Approvals\"");
+        BusinessAnalysis a = WorkflowRules.normalize(json.readValue(twice, BusinessAnalysis.class));
+        assertEquals(List.of("MOD-7", "MOD-8"), a.modules().stream().map(BusinessAnalysis.Module::id).toList());
+    }
+
+    @Test
+    void rejectsAnAnalysisWithEmptyFeaturesAndNoSource() throws Exception {
+        String bad = """
+            {"modules":[{"name":"Leave","features":[{"name":"Submit","functionalities":[]},
+              {"name":"Decide","priority":"LOW","functionalities":[{"name":"Approve","description":"x"}]}]}]}""";
+        List<String> errors = WorkflowRules.validate(json.readValue(bad, BusinessAnalysis.class));
+        assertTrue(errors.contains("modules[0].features[0].priority must be HIGH, MEDIUM or LOW."), errors.toString());
+        assertTrue(errors.contains("modules[0].features[0] needs at least one functionality."), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.startsWith("modules[0].features[1].functionalities[0].sourceRef")), errors.toString());
+    }
+
+    @Test
+    void suitesMustCoverEveryFunctionalityOfTheirFeatureOnly() throws Exception {
+        BusinessAnalysis a = analysis();
+        // FN-3 belongs to FEAT-2, so a FEAT-1 case may not claim it, and FN-2 is left untested.
+        var reply = json.readValue(Fixtures.suites("FEAT-1", Fixtures.testCase("Submit", "POSITIVE", "FN-1", "FN-3")),
+            PlanTestsStage.SuitesReply.class);
+        List<String> errors = WorkflowRules.validateSuites(reply.suites(), a, a.modules().get(0).features());
+        assertTrue(errors.contains("suites[0].cases[0].functionalityIds has FN-3, which is not a functionality of FEAT-1."), errors.toString());
+        assertTrue(errors.contains("Functionality FN-2 (Refuse an out-of-range request) has no test case."), errors.toString());
+    }
+
+    @Test
+    void aSuiteForAnotherModulesFeatureIsRefused() throws Exception {
+        BusinessAnalysis a = analysis();
+        var reply = json.readValue(Fixtures.suites("FEAT-2", Fixtures.testCase("Approve", "POSITIVE", "FN-3")), PlanTestsStage.SuitesReply.class);
+        List<String> errors = WorkflowRules.validateSuites(reply.suites(), a, a.modules().get(0).features());
+        assertTrue(errors.get(0).startsWith("suites[0].featureId FEAT-2 is not one of FEAT-1"), errors.toString());
+        assertTrue(errors.contains("Feature FEAT-1 (Submit leave) has no suite."), errors.toString());
+    }
+
+    @Test
+    void coverageIsCountedFromTheCases() throws Exception {
+        BusinessAnalysis a = analysis();
+        List<Suite> suites = json.readValue(Fixtures.suites("FEAT-1", Fixtures.testCase("Submit", "POSITIVE", "FN-1")),
+            PlanTestsStage.SuitesReply.class).suites();
+        TestSuitePlan plan = WorkflowRules.normalize(new TestSuitePlan("o", "s", "a", List.of("e"), List.of("x"), suites));
+        assertEquals(new WorkflowRules.Coverage(3, 1, List.of("FN-2", "FN-3")), WorkflowRules.coverage(plan, a));
+        assertEquals("TS-1", plan.suites().get(0).id());
+        assertEquals("TC-1", plan.cases().get(0).id());
+    }
+
+    @Test
+    void everyCommentNeedsAResolution() {
+        var errors = ReviseStage.resolutionErrors(List.of(new ReviseStage.Resolution("C1", "Done"), new ReviseStage.Resolution("C9", "x")),
+            new java.util.LinkedHashSet<>(List.of("C1", "C2")));
+        assertEquals(List.of("resolutions has comment C9, which is not one of C1, C2.", "Comment C2 has no resolution."), errors);
+    }
+}

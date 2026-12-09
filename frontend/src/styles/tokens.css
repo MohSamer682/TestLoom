@@ -1,18 +1,18 @@
 /* Design tokens. Components read colours, sizes and motion from here and never use raw values.
-   Indigo is the brand and the coverage thread; green, amber and red mean status only, so a result
-   never looks like a button. Every text pair passes WCAG AA in both themes: run dev/check-contrast.py
-   after changing a colour. */
+   Cobalt is the brand: buttons, links, focus, selection and covered items. Neutrals are zinc greys.
+   Green, amber and red mean status only, so a result never looks like a button. Every text pair
+   passes WCAG AA in both themes: run dev/check-contrast.py after changing a colour. */
 :root {
-  --font-ui: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-ui: 'Geist Variable', system-ui, sans-serif;
   --font-code: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   /* Type scale */
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-md: 0.9375rem;
-  --text-lg: 1.125rem;
+  --text-lg: 1.0625rem;
   --text-xl: 1.75rem;
-  --text-2xl: 2.5rem;
+  --text-2xl: 2.25rem;
 
   /* Spacing scale (4px steps) */
   --s1: 4px;
@@ -25,13 +25,13 @@
 
   /* Radius by hierarchy: the larger the container, the softer the corner */
   --r-chip: 6px;
-  --r-control: 10px;
-  --r-card: 16px;
-  --r-panel: 22px;
+  --r-control: 8px;
+  --r-card: 12px;
+  --r-panel: 14px;
   --r-pill: 999px;
-  --rail-width: 248px;
+  --rail-width: 256px;
 
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 150ms;
   --dur-base: 220ms;
 
@@ -45,34 +45,34 @@
   --z-header: 20;
   --z-skip: 100;
 
-  --header-h: 60px;
+  --header-h: 56px;
 
   /* Light */
-  --canvas: #f3f5f9;
-  --canvas-weave: rgb(30 41 82 / 0.045);
-  --glow-a: rgb(52 70 212 / 0.1);
-  --glow-b: rgb(14 165 233 / 0.08);
+  --canvas: #f7f7f8;
+  --canvas-weave: transparent;
+  --glow-a: transparent;
+  --glow-b: transparent;
 
   --glass: rgb(255 255 255 / 0.8);
-  --glass-strong: rgb(255 255 255 / 0.94);
-  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-strong: #ffffff;
+  --glass-edge: rgb(24 24 27 / 0.08);
   --surface: #ffffff;
-  --surface-sunk: #f4f6fb;
-  --surface-hover: #eaeef7;
+  --surface-sunk: #f4f4f5;
+  --surface-hover: #f0f1f4;
 
-  --ink: #0e1526;
-  --ink-soft: #3d4759;
-  --ink-faint: #586276;
-  --line: rgb(14 21 38 / 0.08);
-  --line-strong: rgb(14 21 38 / 0.15);
-  --control-edge: #7c8598;
+  --ink: #18181b;
+  --ink-soft: #52525b;
+  --ink-faint: #63636c;
+  --line: rgb(24 24 27 / 0.08);
+  --line-strong: rgb(24 24 27 / 0.14);
+  --control-edge: #85858f;
 
-  --thread: #3446d4;
-  --thread-hi: #2a39b8;
-  --mint: #0284c7;
-  --thread-gradient: linear-gradient(90deg, var(--thread) 0%, var(--mint) 100%);
-  --thread-soft: rgb(52 70 212 / 0.09);
-  --thread-ring: rgb(52 70 212 / 0.3);
+  --thread: #255dda;
+  --thread-hi: #1d4fc0;
+  --mint: #255dda;
+  --thread-gradient: var(--thread);
+  --thread-soft: rgb(37 93 218 / 0.08);
+  --thread-ring: rgb(37 93 218 / 0.28);
   --on-thread: #ffffff;
 
   --gap: #b45309;
@@ -82,20 +82,20 @@
   --ok-soft: rgb(16 185 129 / 0.12);
   --bad: #b91c1c;
   --bad-soft: rgb(239 68 68 / 0.09);
-  --focus: #3446d4;
+  --focus: #255dda;
 
   /* Sign-in story panel: dark in both themes */
-  --story-bg: #0b1030;
-  --story-ink: #eef1ff;
-  --story-glow-a: rgb(99 115 255 / 0.4);
-  --story-glow-b: rgb(14 165 233 / 0.3);
-  --story-thread-a: #8b9bff;
-  --story-thread-b: #7dd3fc;
+  --story-bg: #0c1222;
+  --story-ink: #eef2ff;
+  --story-glow-a: rgb(37 93 218 / 0.45);
+  --story-glow-b: rgb(37 93 218 / 0.15);
+  --story-thread-a: #7aa2ff;
+  --story-thread-b: #bcd0ff;
 
-  --shadow-1: 0 1px 2px rgb(14 21 38 / 0.05);
-  --shadow-2: 0 1px 2px rgb(14 21 38 / 0.04), 0 6px 20px -8px rgb(14 21 38 / 0.12);
-  --shadow-3: 0 2px 4px rgb(14 21 38 / 0.05), 0 24px 56px -16px rgb(14 21 38 / 0.26);
-  --inner-light: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --shadow-1: 0 1px 2px rgb(24 24 27 / 0.05);
+  --shadow-2: 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 16px -8px rgb(24 24 27 / 0.12);
+  --shadow-3: 0 2px 6px rgb(24 24 27 / 0.06), 0 20px 48px -16px rgb(24 24 27 / 0.28);
+  --inner-light: inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
 /* Dark */
@@ -106,28 +106,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --canvas: #0a0e1a;
-    --canvas-weave: rgb(165 180 252 / 0.03);
-    --glow-a: rgb(79 97 240 / 0.2);
-    --glow-b: rgb(14 165 233 / 0.08);
-    --glass: rgb(19 26 44 / 0.72);
-    --glass-strong: rgb(20 27 46 / 0.92);
-    --glass-edge: rgb(255 255 255 / 0.07);
-    --surface: #121a2c;
-    --surface-sunk: #0e1524;
-    --surface-hover: #182238;
-    --ink: #e8ecf6;
-    --ink-soft: #aab3c7;
-    --ink-faint: #8e98ad;
+    --canvas: #0c0c0e;
+    --canvas-weave: transparent;
+    --glow-a: transparent;
+    --glow-b: transparent;
+    --glass: rgb(20 20 23 / 0.8);
+    --glass-strong: #17171a;
+    --glass-edge: rgb(255 255 255 / 0.08);
+    --surface: #141417;
+    --surface-sunk: #1b1b1f;
+    --surface-hover: #222227;
+    --ink: #f4f4f5;
+    --ink-soft: #b4b4bd;
+    --ink-faint: #9a9aa5;
     --line: rgb(255 255 255 / 0.08);
     --line-strong: rgb(255 255 255 / 0.15);
-    --control-edge: #657089;
-    --thread: #8b9bff;
-    --thread-hi: #a5b2ff;
-    --mint: #38bdf8;
-    --thread-soft: rgb(139 155 255 / 0.13);
-    --thread-ring: rgb(139 155 255 / 0.38);
-    --on-thread: #0a0e1a;
+    --control-edge: #71717c;
+    --thread: #7aa2ff;
+    --thread-hi: #9ab8ff;
+    --mint: #7aa2ff;
+    --thread-soft: rgb(122 162 255 / 0.13);
+    --thread-ring: rgb(122 162 255 / 0.38);
+    --on-thread: #0b1530;
     --gap: #fbbf24;
     --gap-ink: #fcd06b;
     --gap-soft: rgb(251 191 36 / 0.12);
@@ -135,38 +135,38 @@
     --ok-soft: rgb(52 211 153 / 0.12);
     --bad: #fb8a8a;
     --bad-soft: rgb(248 113 113 / 0.12);
-    --focus: #8b9bff;
-    --story-bg: #080c24;
-    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -10px rgb(0 0 0 / 0.55);
-    --shadow-3: 0 2px 6px rgb(0 0 0 / 0.35), 0 28px 64px -16px rgb(0 0 0 / 0.7);
-    --inner-light: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    --focus: #7aa2ff;
+    --story-bg: #080b16;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.35);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -10px rgb(0 0 0 / 0.6);
+    --shadow-3: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 56px -16px rgb(0 0 0 / 0.75);
+    --inner-light: inset 0 1px 0 rgb(255 255 255 / 0.06);
   }
 }
 
 :root[data-theme='dark'] {
-  --canvas: #0a0e1a;
-  --canvas-weave: rgb(165 180 252 / 0.03);
-  --glow-a: rgb(79 97 240 / 0.2);
-  --glow-b: rgb(14 165 233 / 0.08);
-  --glass: rgb(19 26 44 / 0.72);
-  --glass-strong: rgb(20 27 46 / 0.92);
-  --glass-edge: rgb(255 255 255 / 0.07);
-  --surface: #121a2c;
-  --surface-sunk: #0e1524;
-  --surface-hover: #182238;
-  --ink: #e8ecf6;
-  --ink-soft: #aab3c7;
-  --ink-faint: #8e98ad;
+  --canvas: #0c0c0e;
+  --canvas-weave: transparent;
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --glass: rgb(20 20 23 / 0.8);
+  --glass-strong: #17171a;
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --surface: #141417;
+  --surface-sunk: #1b1b1f;
+  --surface-hover: #222227;
+  --ink: #f4f4f5;
+  --ink-soft: #b4b4bd;
+  --ink-faint: #9a9aa5;
   --line: rgb(255 255 255 / 0.08);
   --line-strong: rgb(255 255 255 / 0.15);
-  --control-edge: #657089;
-  --thread: #8b9bff;
-  --thread-hi: #a5b2ff;
-  --mint: #38bdf8;
-  --thread-soft: rgb(139 155 255 / 0.13);
-  --thread-ring: rgb(139 155 255 / 0.38);
-  --on-thread: #0a0e1a;
+  --control-edge: #71717c;
+  --thread: #7aa2ff;
+  --thread-hi: #9ab8ff;
+  --mint: #7aa2ff;
+  --thread-soft: rgb(122 162 255 / 0.13);
+  --thread-ring: rgb(122 162 255 / 0.38);
+  --on-thread: #0b1530;
   --gap: #fbbf24;
   --gap-ink: #fcd06b;
   --gap-soft: rgb(251 191 36 / 0.12);
@@ -174,10 +174,10 @@
   --ok-soft: rgb(52 211 153 / 0.12);
   --bad: #fb8a8a;
   --bad-soft: rgb(248 113 113 / 0.12);
-  --focus: #8b9bff;
-  --story-bg: #080c24;
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -10px rgb(0 0 0 / 0.55);
-  --shadow-3: 0 2px 6px rgb(0 0 0 / 0.35), 0 28px 64px -16px rgb(0 0 0 / 0.7);
-  --inner-light: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --focus: #7aa2ff;
+  --story-bg: #080b16;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -10px rgb(0 0 0 / 0.6);
+  --shadow-3: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 56px -16px rgb(0 0 0 / 0.75);
+  --inner-light: inset 0 1px 0 rgb(255 255 255 / 0.06);
 }

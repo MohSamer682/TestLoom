@@ -14,8 +14,9 @@ export type Technique =
 export type CoverageItemKind =
   | 'VALID_PARTITION' | 'INVALID_PARTITION' | 'BOUNDARY_VALUE' | 'DECISION_RULE' | 'STATE'
   | 'VALID_TRANSITION' | 'INVALID_TRANSITION' | 'ACCEPTANCE_CRITERION' | 'CHECKLIST_ITEM' | 'ERROR_GUESS' | 'CHARTER'
-export type RunKind = 'ANALYSE' | 'GENERATE_TESTS' | 'AUTOMATE'
+export type RunKind = 'ANALYSE' | 'GENERATE_TESTS' | 'AUTOMATE' | 'BUSINESS_ANALYSIS' | 'REVISE_ANALYSIS' | 'PLAN_TESTS' | 'REVISE_TEST_PLAN'
 export type StageName = 'ANALYSE' | 'DESIGN' | 'WRITE' | 'GAP_FILL' | 'AUTOMATE'
+  | 'BUSINESS_ANALYSIS' | 'REVISE_ANALYSIS' | 'PLAN_TESTS' | 'REVISE_TEST_PLAN'
 export type RunStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED'
 export type Framework = 'SELENIUM_JAVA' | 'CYPRESS_TS'
 export type DocumentKind = 'SRS' | 'USER_STORIES' | 'OTHER'
@@ -115,3 +116,41 @@ export interface CompletionReport {
   exitCriteriaMet: boolean; coverage: CoverageReport
 }
 export interface ReportView { report: CompletionReport; markdown: string }
+
+// Business analyst and test manager flow: drafts the tester comments on and approves, stage by stage.
+
+export type WorkflowStage = 'ANALYSIS' | 'TEST_PLAN'
+
+export interface WorkflowComment {
+  id: string; stage: WorkflowStage; targetId: string | null; body: string
+  status: 'OPEN' | 'APPLIED'; resolution: string | null; appliedVersion: number | null; createdAt: string
+}
+
+export interface Functionality {
+  id: string; name: string; description: string; actor: string; sourceRef: string; businessRules: string[]
+}
+export interface AnalysisFeature { id: string; name: string; description: string; priority: Priority; functionalities: Functionality[] }
+export interface AnalysisModule { id: string; name: string; description: string; features: AnalysisFeature[] }
+export interface BusinessAnalysis { summary: string; modules: AnalysisModule[]; openQuestions: string[] }
+
+export type PlanCaseType = 'POSITIVE' | 'NEGATIVE' | 'BOUNDARY' | 'EDGE'
+export interface PlanCase {
+  id: string; title: string; functionalityIds: string[]; type: PlanCaseType; priority: Priority
+  preconditions: string; testData: string; steps: { action: string; expected: string }[]
+}
+export interface PlanSuite { id: string; featureId: string; name: string; description: string; cases: PlanCase[] }
+export interface SuitePlan {
+  objective: string; scope: string; approach: string; entryCriteria: string[]; exitCriteria: string[]; suites: PlanSuite[]
+}
+
+export interface WorkflowDraft<T> {
+  stage: WorkflowStage; version: number; status: 'DRAFT' | 'APPROVED'; content: T
+  basedOn: number | null; stale: boolean; updatedAt: string; approvedAt: string | null
+  comments: WorkflowComment[]
+  coverage: { functionalities: number; covered: number; uncovered: string[] } | null
+}
+
+export interface WorkflowView {
+  analysis: WorkflowDraft<BusinessAnalysis> | null
+  testPlan: WorkflowDraft<SuitePlan> | null
+}

@@ -1,0 +1,21 @@
+{"requirements":[
+ {"ref":"R1","title":"Email a reset link","statement":"When a registered customer enters the email of their account on the sign-in page and asks for a reset, they receive an email with a reset link that expires after 30 minutes.",
+  "type":"FUNCTIONAL","qualityCharacteristic":null,"feature":"US-14 Reset a forgotten password","likelihood":"MEDIUM","impact":"HIGH",
+  "priorityRationale":"An email integration and a time limit make defects likely; customers locked out of their account cannot buy.","sourceRef":"US-14 AC1",
+  "acceptanceCriteria":["Given I enter the email of my account, when I ask for a reset, then I receive an email with a reset link that expires after 30 minutes."]},
+ {"ref":"R2","title":"Same confirmation for unknown emails","statement":"When someone enters an email that has no account and asks for a reset, they see the same confirmation message as for a known email.",
+  "type":"NON_FUNCTIONAL","qualityCharacteristic":"SECURITY","feature":"US-14 Reset a forgotten password","likelihood":"MEDIUM","impact":"HIGH",
+  "priorityRationale":"Easy to get wrong with a separate error path; leaking which emails have accounts helps attackers.","sourceRef":"US-14 AC2",
+  "acceptanceCriteria":["Given I enter an email that has no account, when I ask for a reset, then I see the same confirmation message as for a known email, so nobody can learn which emails have accounts."]},
+ {"ref":"R3","title":"New password rules","statement":"The new password must be 8 to 64 characters long and contain at least one digit.",
+  "type":"BUSINESS_RULE","qualityCharacteristic":null,"feature":"US-14 Reset a forgotten password","likelihood":"HIGH","impact":"MEDIUM",
+  "priorityRationale":"Two rules with boundaries are often off by one; a wrong rule blocks customers or weakens accounts.","sourceRef":"US-14 AC3",
+  "acceptanceCriteria":["The new password must be 8 to 64 characters long and contain at least one digit."]},
+ {"ref":"R4","title":"Reset link works once","statement":"A reset link works only once.",
+  "type":"FUNCTIONAL","qualityCharacteristic":null,"feature":"US-14 Reset a forgotten password","likelihood":"MEDIUM","impact":"HIGH",
+  "priorityRationale":"Link state is easy to forget to update; a reusable link lets anyone with old email access take over the account.","sourceRef":"US-14 AC4",
+  "acceptanceCriteria":["A reset link works only once."]}],
+ "findings":[
+ {"requirementRef":"R1","category":"AMBIGUITY","severity":"MEDIUM","description":"It is not stated whether a link opened at exactly 30 minutes still works.","suggestion":"State whether the limit is inclusive."},
+ {"requirementRef":"R4","category":"OMISSION","severity":"MEDIUM","description":"The message shown for a used or expired link is not stated.","suggestion":"Give the message and the next step offered."},
+ {"requirementRef":null,"category":"OMISSION","severity":"LOW","description":"No limit on how many resets can be requested.","suggestion":"Add a rate limit, for example 5 an hour."}]}

@@ -7,6 +7,10 @@ const titles: Record<RunKind, string> = {
   ANALYSE: 'Analysing documents',
   GENERATE_TESTS: 'Generating test cases',
   AUTOMATE: 'Generating automation project',
+  BUSINESS_ANALYSIS: 'Analysing the requirements',
+  REVISE_ANALYSIS: 'Revising the analysis',
+  PLAN_TESTS: 'Building the test plan',
+  REVISE_TEST_PLAN: 'Revising the test plan',
 }
 
 export const isActive = (run: Run | null | undefined): run is Run =>

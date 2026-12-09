@@ -26,6 +26,10 @@ final class Prompts {
         - type: FUNCTIONAL is what the system does; NON_FUNCTIONAL is how well it does it (give the ISO/IEC 25010 qualityCharacteristic, never null);
           BUSINESS_RULE is a policy or calculation the business sets (limits, rates, eligibility). qualityCharacteristic is null for the other types.
         - feature: a short name of the feature or user story the requirement belongs to; requirements of one feature share it exactly.
+        - User stories ("As a <role>, I want <goal>, so that <benefit>"): feature is the story's id and name as written (for example
+          "US-14 Reset a forgotten password"). Each acceptance criterion or rule of the story becomes a requirement (split one that holds
+          outcomes that can pass or fail separately). Its statement names the role, and acceptanceCriteria copies the criterion word for word,
+          Given/When/Then included. A story with no acceptance criteria gets an OMISSION finding. Treat a plain feature description the same way.
         - Product risk (section 5.2): likelihood is how likely a defect is (complexity, many rules or states, integrations, new or unclear behaviour);
           impact is the harm if it fails (money, legal or safety, data loss, many users, core business flow). priorityRationale names both reasons in one sentence.
         - sourceRef: the section number or heading, or a quote of up to 12 words, so a reader can find the statement in the basis.
@@ -56,8 +60,13 @@ final class Prompts {
         - CHECKLIST_BASED (4.4.3): items CHECKLIST_ITEM, for non-functional and usability checks phrased as yes/no questions.
         - ERROR_GUESSING (4.4.1): items ERROR_GUESS, likely mistakes and failures (fault attacks) for this requirement.
         - EXPLORATORY (4.4.2): items CHARTER ("Explore <target> with <resources> to discover <information>"), for vague or high-risk areas.
-        Give every approved requirement at least one condition. Use more than one technique when a high-risk requirement has both ranges and rules.
-        testData names concrete values; expected states the observable result (the test oracle), never "works correctly".
+        Give every approved requirement at least one condition. A requirement that lists acceptance criteria always gets an ACCEPTANCE_CRITERIA
+        condition with one item per criterion, in the same order; add other techniques where the criteria hold ranges, rules or states.
+        Use more than one technique when a high-risk requirement has both ranges and rules.
+        Stay inside the test basis: take values, limits, messages, roles and states only from the requirement, its acceptance criteria and its
+        feature. testData names concrete values; expected states the observable result (the test oracle), never "works correctly". When the
+        basis gives no exact message or value, describe the observable outcome ("the password is refused and the length rule is shown")
+        instead of inventing one, and say in rationale what the basis leaves open.
         """;
 
     static final String WRITE = """
@@ -71,6 +80,9 @@ final class Prompts {
 
         Rules (the server rejects replies that break them):
         - Cover every coverage item listed. Only use the codes given; never invent requirement or coverage item codes.
+        - requirementCodes lists exactly the requirements whose coverage items the test covers, no others: coverage is counted from it.
+        - Build each test from its condition and items: use their test data and expected results, and add no messages, values, screens or
+          fields the requirement does not mention. preconditions name the user role of the feature or story and the data that must exist.
         - One test case covers items of one technique, and technique is that technique.
         - Test each INVALID_PARTITION in its own test case: never two invalid partitions of the same condition in one test (fault masking, 4.2.1).
           Valid partitions may be combined in one test.

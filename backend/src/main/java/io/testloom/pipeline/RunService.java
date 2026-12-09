@@ -56,6 +56,10 @@ public class RunService {
             case ANALYSE -> List.of(StageName.ANALYSE);
             case GENERATE_TESTS -> List.of(StageName.DESIGN, StageName.WRITE, StageName.GAP_FILL);
             case AUTOMATE -> List.of(StageName.AUTOMATE);
+            case BUSINESS_ANALYSIS -> List.of(StageName.BUSINESS_ANALYSIS);
+            case REVISE_ANALYSIS -> List.of(StageName.REVISE_ANALYSIS);
+            case PLAN_TESTS -> List.of(StageName.PLAN_TESTS);
+            case REVISE_TEST_PLAN -> List.of(StageName.REVISE_TEST_PLAN);
         };
     }
 
@@ -69,20 +73,23 @@ public class RunService {
         if (runs.running(project)) {
             throw new ConflictException("A run is already in progress for this project.");
         }
-        LlmClient client;
-        try {
-            client = request.providerKeyId() == null ? null : clients.forKey(request.providerKeyId(), owner);
-        } catch (NotFoundException e) {
-            client = null;
-        }
-        if (client == null) {
-            throw new BadRequestException("Choose one of your AI keys.");
-        }
         List<StageName> plan = plan(request.kind());
+        stages.get(plan.get(0)).check(project);
+        LlmClient llm = client(request.providerKeyId(), owner);
         UUID id = runs.create(project, request.providerKeyId(), request.kind(), request.framework(), request.replace(), plan);
-        LlmClient llm = client;
         executor.submit(() -> execute(id, project, llm, request, plan));
         return runs.get(id);
+    }
+
+    private LlmClient client(UUID providerKeyId, UUID owner) {
+        try {
+            if (providerKeyId != null) {
+                return clients.forKey(providerKeyId, owner);
+            }
+        } catch (NotFoundException e) {
+            // another user's key reads as no key
+        }
+        throw new BadRequestException("Choose one of your AI keys.");
     }
 
     private void execute(UUID id, UUID project, LlmClient llm, RunRequest request, List<StageName> plan) {

@@ -138,7 +138,122 @@ ${codes.map((c) => `    @Test(description = "${c}: generated check")
 `
 }
 
+
+// ---- Business analyst and test manager flow ----
+
+const fn = (id, name, description, sourceRef, businessRules = [], actor = 'Employee') =>
+  ({ id, name, description, actor, sourceRef, businessRules })
+
+function businessAnalysis() {
+  return {
+    summary: 'A leave system where employees request days off and managers decide on the requests.',
+    modules: [
+      { id: 'new', name: 'Leave requests', description: 'Everything an employee does to ask for leave.', features: [
+        { id: 'new', name: 'Submit leave', description: 'An employee asks for days off.', priority: 'HIGH', functionalities: [
+          fn('new', 'Submit a leave request', 'The employee submits a request for a number of working days; it is saved as Pending.', '3.1', ['A request is for 1 to 20 working days']),
+          fn('new', 'Refuse an out-of-range request', 'The system refuses a request for fewer than 1 or more than 20 working days and says why.', '3.1', ['1 to 20 working days']),
+        ] },
+      ] },
+      { id: 'new', name: 'Approvals', description: 'Managers deciding on pending requests.', features: [
+        { id: 'new', name: 'Decide on a request', description: 'A manager approves or rejects a pending request.', priority: 'HIGH', functionalities: [
+          fn('new', 'Approve or reject a pending request', 'The manager approves or rejects a pending request and the employee sees the decision.', '3.2', [], 'Manager'),
+          fn('new', 'Refuse a second decision', 'A request that was already decided cannot be decided again.', '3.2', ['Only pending requests can be decided'], 'Manager'),
+        ] },
+      ] },
+      { id: 'new', name: 'Reporting', description: 'Seeing requests at a glance.', features: [
+        { id: 'new', name: 'Request list', description: 'Lists requests for managers.', priority: 'LOW', functionalities: [
+          fn('new', 'Load the request list', 'The list of requests loads within 2 seconds for 500 requests.', '4.1', ['2 seconds for 500 requests'], 'Manager'),
+        ] },
+      ] },
+    ],
+    openQuestions: ['Who decides on a request when the manager is on leave?', 'Do weekends and public holidays count as working days?'],
+  }
+}
+
+/** The compact JSON that follows a label line in the prompt. */
+function jsonAfter(prompt, label) {
+  const start = prompt.indexOf(label)
+  if (start < 0) return null
+  const line = prompt.slice(start).split('\n').find((l) => l.startsWith('{'))
+  return line ? JSON.parse(line) : null
+}
+
+function comments(prompt) {
+  return [...prompt.matchAll(/^- (C\d+) on (the whole draft|\S+): (.*)$/gm)].map(([, key, target, body]) => ({ key, target: target === 'the whole draft' ? null : target, body }))
+}
+
+function reviseAnalysis(prompt) {
+  const doc = jsonAfter(prompt, 'Current draft:')
+  const resolutions = []
+  for (const c of comments(prompt)) {
+    const feature = doc.modules.flatMap((m) => m.features).find((f) => f.id === c.target)
+    if (feature) {
+      const name = c.body.replace(/^(add|please add)\s+/i, '').replace(/\.$/, '')
+      feature.functionalities.push(fn('new', name.charAt(0).toUpperCase() + name.slice(1), `The system lets the actor ${name.toLowerCase()}, as the tester asked.`, 'Reviewer comment'))
+      resolutions.push({ comment: c.key, change: `Added the functionality "${name}" to ${feature.id} ${feature.name}.` })
+    } else {
+      resolutions.push({ comment: c.key, change: `Reviewed ${c.target ?? 'the analysis'} against the comment and kept it as it is.` })
+    }
+  }
+  return { document: doc, resolutions }
+}
+
+function planHeader() {
+  return {
+    objective: 'Show that employees can request leave within the rules and that managers can decide on it, before release.',
+    scope: 'In scope: leave requests, approvals and the request list. Out of scope: payroll.',
+    approach: 'System-level functional tests, HIGH priority features first and with negative and boundary cases; the open questions are raised with the product owner before their tests are run.',
+    entryCriteria: ['The business analysis is approved', 'A test environment with sample employees and managers is ready'],
+    exitCriteria: ['Every HIGH priority test case has passed', 'No open defect of high severity'],
+  }
+}
+
+function casesFor(f, priority) {
+  const cases = [{ id: 'new', title: f.name, functionalityIds: [f.id], type: 'POSITIVE', priority, preconditions: `Signed in as ${f.actor || 'a user'}`,
+    testData: f.businessRules[0] ?? '', steps: [{ action: `Do: ${f.name.toLowerCase()}`, expected: f.description }] }]
+  for (const rule of f.businessRules) {
+    cases.push({ id: 'new', title: `${f.name}: break the rule "${rule}"`, functionalityIds: [f.id], type: /\d/.test(rule) ? 'BOUNDARY' : 'NEGATIVE', priority,
+      preconditions: `Signed in as ${f.actor || 'a user'}`, testData: `Values just outside: ${rule}`,
+      steps: [{ action: 'Try it with values just outside the rule', expected: 'The system refuses it and says which rule was broken' }] })
+  }
+  return cases
+}
+
+function planSuites(prompt) {
+  const module = jsonAfter(prompt, 'Write the suites for module')
+  return { suites: module.features.map((f) => ({ id: 'new', featureId: f.id, name: `${f.name} suite`, description: f.description,
+    cases: f.functionalities.flatMap((n) => casesFor(n, f.priority)) })) }
+}
+
+function revisePlan(prompt) {
+  const analysis = jsonAfter(prompt, 'Approved business analysis (the plan must cover it).')
+  const doc = jsonAfter(prompt, 'Current draft:')
+  const features = analysis.modules.flatMap((m) => m.features)
+  const covered = new Set(doc.suites.flatMap((s) => s.cases.flatMap((c) => c.functionalityIds)))
+  for (const f of features) {
+    let suite = doc.suites.find((s) => s.featureId === f.id)
+    if (!suite) doc.suites.push(suite = { id: 'new', featureId: f.id, name: `${f.name} suite`, description: f.description, cases: [] })
+    for (const n of f.functionalities) if (!covered.has(n.id)) suite.cases.push(...casesFor(n, f.priority))
+  }
+  const resolutions = []
+  for (const c of comments(prompt)) {
+    const testCase = doc.suites.flatMap((s) => s.cases).find((t) => t.id === c.target)
+    if (testCase) {
+      testCase.steps.push({ action: 'Also: ' + c.body.replace(/\.$/, ''), expected: 'The result asked for in the review is shown' })
+      resolutions.push({ comment: c.key, change: `Added a step to ${testCase.id} for "${c.body}".` })
+    } else {
+      resolutions.push({ comment: c.key, change: `Reviewed ${c.target ?? 'the plan'} against the comment.` })
+    }
+  }
+  return { document: doc, resolutions }
+}
+
 function reply(system, user) {
+  if (system.includes('revising your analysis')) return JSON.stringify(reviseAnalysis(user))
+  if (system.includes('revising your test plan')) return JSON.stringify(revisePlan(user))
+  if (system.includes('senior business analyst')) return JSON.stringify(businessAnalysis())
+  if (system.includes("Write the plan's")) return JSON.stringify(planHeader())
+  if (system.includes('write one suite for each')) return JSON.stringify(planSuites(user))
   if (system.includes('performance efficiency') || system.includes('perform test analysis')) return JSON.stringify(analyse())
   if (system.includes('derive test conditions')) return JSON.stringify(design(user))
   if (system.includes('writing manual test cases')) return JSON.stringify(write(user))

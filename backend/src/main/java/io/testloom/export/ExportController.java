@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
@@ -65,7 +66,7 @@ public class ExportController {
                     String.join("\n", r.acceptanceCriteria()), r.status().name())).toList());
             sheet(wb.createSheet("Traceability"), List.of("Requirement", "Title", "Risk level", "Test cases", "Count"),
                 reqs.stream().map(r -> {
-                    List<String> codes = all.stream().filter(t -> t.status() != io.testloom.core.model.ReviewStatus.REJECTED && t.requirementCodes().contains(r.code()))
+                    List<String> codes = all.stream().filter(t -> t.live() && t.requirementCodes().contains(r.code()))
                         .map(TestCase::code).toList();
                     return List.of(r.code(), r.title(), r.priority().name(), String.join(", ", codes), String.valueOf(codes.size()));
                 }).toList());
@@ -81,7 +82,7 @@ public class ExportController {
         Map<UUID, Suite> suites = cases.suites(project).stream().collect(Collectors.toMap(Suite::id, Function.identity()));
         return cases.list(project).stream().flatMap(t -> {
             Suite s = suites.get(t.suiteId());
-            return java.util.stream.IntStream.range(0, Math.max(1, t.steps().size())).mapToObj(i -> {
+            return IntStream.range(0, Math.max(1, t.steps().size())).mapToObj(i -> {
                 var step = t.steps().isEmpty() ? null : t.steps().get(i);
                 boolean first = i == 0;
                 return List.of(s.name(), s.testLevel().name(), t.code(), first ? t.title() : "", first ? t.objective() : "", first ? t.priority().name() : "",

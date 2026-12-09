@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { levelLabel, techniqueLabel, testTypeLabel } from '../../lib/format'
+import { levelLabel, slug, techniqueLabel, testTypeLabel } from '../../lib/format'
 import { downloadText } from '../../lib/download'
 import { useTestPlan } from '../../lib/queries'
 import type { Technique } from '../../types'
@@ -109,7 +109,5 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     </section>
   )
 }
-
-export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project'
 
 const atMost = (max: number, what: string) => `${max === 0 ? 'No' : `No more than ${max}`} ${what}.`

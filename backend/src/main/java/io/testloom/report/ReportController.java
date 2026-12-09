@@ -36,7 +36,8 @@ public class ReportController {
 
     @GetMapping("/test-plan")
     public PlanView plan(@PathVariable UUID id) {
-        TestPlan plan = reports.plan(id, user.id());
+        projects.requireOwned(id, user.id());
+        TestPlan plan = reports.plan(id);
         return new PlanView(plan, plan.toMarkdown());
     }
 

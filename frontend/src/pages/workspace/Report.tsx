@@ -1,11 +1,10 @@
 import { Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { executionLabel, percent, techniqueLabel } from '../../lib/format'
+import { executionLabel, percent, slug, techniqueLabel } from '../../lib/format'
 import { downloadText } from '../../lib/download'
 import { useProject, useTestReport } from '../../lib/queries'
 import type { ExecutionStatus } from '../../types'
 import { Empty, ErrorNotice, Notice, Skeleton } from '../../components/ui'
-import { slug } from './Plan'
 import type { StationProps } from './Workspace'
 
 const order: ExecutionStatus[] = ['PASSED', 'FAILED', 'BLOCKED', 'NOT_RUN']

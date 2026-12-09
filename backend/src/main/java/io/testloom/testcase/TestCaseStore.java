@@ -1,7 +1,7 @@
 package io.testloom.testcase;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import io.testloom.common.JsonColumns;
 import io.testloom.common.NotFoundException;
 import io.testloom.core.model.ExecutionStatus;
 import io.testloom.core.model.Polarity;
@@ -15,7 +15,9 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -32,12 +34,17 @@ public class TestCaseStore {
                            List<Step> steps, Priority priority, Polarity polarity, Technique technique, List<String> requirementCodes,
                            List<String> coverageItemCodes, boolean automationCandidate, String automationRationale, ReviewStatus status,
                            ExecutionStatus executionStatus, String actualResult, Instant executedAt) {
+
+        /** Rejected test cases cover nothing and are never executed. */
+        public boolean live() {
+            return status != ReviewStatus.REJECTED;
+        }
     }
 
     private final JdbcClient db;
-    private final ObjectMapper json;
+    private final JsonColumns json;
 
-    public TestCaseStore(JdbcClient db, ObjectMapper json) {
+    public TestCaseStore(JdbcClient db, JsonColumns json) {
         this.db = db;
         this.json = json;
     }
@@ -64,6 +71,11 @@ public class TestCaseStore {
         return db.sql("SELECT * FROM test_case WHERE project_id = ? ORDER BY seq").param(project).query(this::row).list();
     }
 
+    /** Coverage items that at least one live test case covers. */
+    public Set<String> coveredItemCodes(UUID project) {
+        return list(project).stream().filter(TestCase::live).flatMap(t -> t.coverageItemCodes().stream()).collect(Collectors.toSet());
+    }
+
     public TestCase owned(UUID id, UUID owner) {
         return db.sql("SELECT t.* FROM test_case t JOIN project p ON p.id = t.project_id WHERE t.id = ? AND p.owner_id = ?").params(id, owner)
             .query(this::row).optional().orElseThrow(() -> new NotFoundException("This test case does not exist or is not yours."));
@@ -78,8 +90,8 @@ public class TestCaseStore {
             INSERT INTO test_case (id, project_id, suite_id, seq, code, title, objective, preconditions, postconditions, steps, priority, polarity,
               technique, requirement_codes, coverage_item_codes, automation_candidate, automation_rationale, status, execution_status, actual_result)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
-            .params(t.id(), project, t.suiteId(), seq, t.code(), t.title(), t.objective(), t.preconditions(), t.postconditions(), write(t.steps()),
-                t.priority().name(), t.polarity().name(), t.technique().name(), write(t.requirementCodes()), write(t.coverageItemCodes()),
+            .params(t.id(), project, t.suiteId(), seq, t.code(), t.title(), t.objective(), t.preconditions(), t.postconditions(), json.write(t.steps()),
+                t.priority().name(), t.polarity().name(), t.technique().name(), json.write(t.requirementCodes()), json.write(t.coverageItemCodes()),
                 t.automationCandidate(), t.automationRationale(), t.status().name(), t.executionStatus().name(), t.actualResult())
             .update();
     }
@@ -88,7 +100,7 @@ public class TestCaseStore {
         db.sql("""
             UPDATE test_case SET title = ?, objective = ?, preconditions = ?, postconditions = ?, steps = ?, status = ?, execution_status = ?,
               actual_result = ?, executed_at = ? WHERE id = ?""")
-            .params(t.title(), t.objective(), t.preconditions(), t.postconditions(), write(t.steps()), t.status().name(), t.executionStatus().name(),
+            .params(t.title(), t.objective(), t.preconditions(), t.postconditions(), json.write(t.steps()), t.status().name(), t.executionStatus().name(),
                 t.actualResult(), t.executedAt() == null ? null : Timestamp.from(t.executedAt()), t.id())
             .update();
     }
@@ -100,26 +112,10 @@ public class TestCaseStore {
     private TestCase row(ResultSet rs, int n) throws SQLException {
         Timestamp executed = rs.getTimestamp("executed_at");
         return new TestCase(rs.getObject("id", UUID.class), rs.getString("code"), rs.getObject("suite_id", UUID.class), rs.getString("title"),
-            rs.getString("objective"), rs.getString("preconditions"), rs.getString("postconditions"), read(rs.getString("steps"), new TypeReference<List<Step>>() { }),
+            rs.getString("objective"), rs.getString("preconditions"), rs.getString("postconditions"), json.read(rs.getString("steps"), new TypeReference<List<Step>>() { }),
             Priority.valueOf(rs.getString("priority")), Polarity.valueOf(rs.getString("polarity")), Technique.valueOf(rs.getString("technique")),
-            read(rs.getString("requirement_codes"), new TypeReference<List<String>>() { }), read(rs.getString("coverage_item_codes"), new TypeReference<List<String>>() { }),
+            json.read(rs.getString("requirement_codes"), new TypeReference<List<String>>() { }), json.read(rs.getString("coverage_item_codes"), new TypeReference<List<String>>() { }),
             rs.getBoolean("automation_candidate"), rs.getString("automation_rationale"), ReviewStatus.valueOf(rs.getString("status")),
             ExecutionStatus.valueOf(rs.getString("execution_status")), rs.getString("actual_result"), executed == null ? null : executed.toInstant());
-    }
-
-    private String write(Object value) {
-        try {
-            return json.writeValueAsString(value);
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private <T> T read(String s, TypeReference<T> type) {
-        try {
-            return json.readValue(s, type);
-        } catch (Exception e) {
-            throw new IllegalStateException("Stored JSON is unreadable", e);
-        }
     }
 }
