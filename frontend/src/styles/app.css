@@ -234,6 +234,22 @@ code, pre { font-family: var(--font-code); }
 .cols-technique { grid-template-columns: minmax(0, 220px) minmax(0, 1fr); align-items: start; }
 .cols-requirement { grid-template-columns: 12px 76px minmax(0, 1fr) 124px 148px 116px; }
 .cols-case { grid-template-columns: 12px 68px minmax(0, 1fr) 84px 116px; }
+.cols-plan-case { grid-template-columns: 12px 60px minmax(0, 1fr) auto auto; }
+
+/* Business analysis and test suites: drafts the tester comments on and approves. */
+.review-bar { border-left: 3px solid var(--thread); }
+.module-head { align-items: flex-start; }
+.module-title { margin-top: var(--s3); font-size: var(--text-lg); }
+.feature { padding: var(--s5); }
+.functionalities { display: grid; gap: var(--s3); padding: 0; list-style: none; }
+.functionality { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface-sunk); }
+.comments { justify-items: start; }
+.comments form { justify-self: stretch; }
+.comment-list { display: grid; gap: var(--s2); width: 100%; padding: 0; list-style: none; }
+.comment { display: grid; gap: var(--s1); padding: var(--s2) var(--s3); border-radius: var(--r-control); border-left: 3px solid var(--gap-ink); background: var(--gap-soft); }
+.comment-applied { border-left-color: var(--ok); background: var(--ok-soft); }
+.comment-add { margin-left: calc(-1 * var(--s3)); }
+details > summary { cursor: pointer; font-weight: 600; }
 
 .defs { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: var(--s3) var(--s4); font-size: var(--text-sm); }
 .defs dt { color: var(--ink-faint); font-weight: 560; }
@@ -426,7 +442,9 @@ dialog.confirm::backdrop { background: rgb(9 9 11 / 0.45); -webkit-backdrop-filt
   .station { grid-template-columns: minmax(0, 1fr); padding: var(--s2) var(--s3); min-height: 44px; }
   .station-node, .station-state { display: none; }
   .station-pane { padding: var(--s2) 0 var(--s7); }
-  .cols-requirement, .cols-case { grid-template-columns: 12px minmax(0, 1fr) auto; }
+  .cols-requirement, .cols-case, .cols-plan-case { grid-template-columns: 12px minmax(0, 1fr) auto; }
+  .cols-plan-case > .tag:last-child { display: none; }
+  .cols-plan-case > .row-title { grid-column: 2 / -1; grid-row: 2; }
   .cols-requirement > .wide, .cols-case > .wide { display: none; }
   .cols-requirement > .row-title, .cols-case > .row-title { grid-column: 2 / -1; grid-row: 2; }
   .cols-project, .cols-technique { grid-template-columns: minmax(0, 1fr); }

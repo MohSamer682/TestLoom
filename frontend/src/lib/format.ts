@@ -71,6 +71,10 @@ const stages: Record<StageName, string> = {
   WRITE: 'Write test cases',
   GAP_FILL: 'Fill coverage gaps',
   AUTOMATE: 'Write automation code',
+  BUSINESS_ANALYSIS: 'Extract modules, features and functionalities',
+  REVISE_ANALYSIS: 'Apply your comments to the analysis',
+  PLAN_TESTS: 'Write suites and test cases',
+  REVISE_TEST_PLAN: 'Apply your comments to the test plan',
 }
 export const stageLabel = (s: StageName) => stages[s]
 
