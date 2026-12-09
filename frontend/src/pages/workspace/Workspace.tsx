@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { ClipboardCheck, Code2, FileCheck2, FileText, Grid3x3, ListChecks, NotebookPen, type LucideIcon } from 'lucide-react'
 import { Link, Navigate, NavLink, useParams } from 'react-router-dom'
 import { percent, plural } from '../../lib/format'
+import { initials } from '../../components/AppShell'
 import { useBundles, useCoverage, useDocuments, useProject, useRequirements, useTestCases } from '../../lib/queries'
 import { PlanStation } from './Plan'
 import { ReportStation } from './Report'
@@ -60,8 +61,9 @@ export function Workspace() {
   return (
     <div className="workspace">
       <aside className="rail">
-        <p className="rail-project">{project.data.name}</p>
+        <p className="rail-project" data-initials={initials(project.data.name)}>{project.data.name}</p>
         <Link to="/" className="rail-back">All projects</Link>
+        <p className="stations-label" aria-hidden="true">Stations</p>
         <Rail projectId={projectId} />
       </aside>
       <main className="station-pane stack" id="main" tabIndex={-1}>

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Check, Pencil, X } from 'lucide-react'
 import type { Priority, ReviewStatus } from '../types'
 import { priorityLabel, statusLabel } from '../lib/format'
+import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 
 export function Wordmark() {
   return (
@@ -41,11 +42,16 @@ export function Loading({ label = 'Loading' }: { label?: string }) {
 }
 
 type Tone = 'info' | 'ok' | 'gap' | 'bad'
+const toneIcon = { info: Info, ok: CircleCheck, gap: TriangleAlert, bad: CircleAlert } satisfies Record<Tone, LucideIcon>
 export function Notice({ tone = 'info', title, children }: { tone?: Tone; title?: string; children?: ReactNode }) {
+  const Icon = toneIcon[tone]
   return (
     <div className={`notice${tone === 'info' ? '' : ` notice-${tone}`}`} role={tone === 'bad' ? 'alert' : undefined}>
-      {title && <strong>{title}</strong>}
-      {children}
+      <Icon className="icon notice-icon" aria-hidden="true" />
+      <div>
+        {title && <strong>{title}</strong>}
+        {children}
+      </div>
     </div>
   )
 }
