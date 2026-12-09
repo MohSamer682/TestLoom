@@ -6,6 +6,8 @@ Turning a requirements document into a proper test suite takes days. You review 
 
 TestLoom splits the work. The model drafts, and code checks the draft. Every rule from the ISTQB Foundation syllabus (CTFL v4.0) and the Test Automation Engineering syllabus (CTAL-TAE v2.0) that TestLoom applies is written in Java. A draft that breaks one is rejected, and every coverage figure is counted from stored links, never estimated. You review and approve what's left.
 
+**Status:** in progress. The full flow runs end to end against the stand-in model in `tools/mock-llm.mjs`. It hasn't had a complete run against a real provider yet, so expect prompt tuning.
+
 ![Test cases screen](docs/screens/test-cases.png)
 
 ## What you get
