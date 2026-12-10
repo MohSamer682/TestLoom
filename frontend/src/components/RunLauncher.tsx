@@ -3,11 +3,9 @@ import { Link } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../api'
 import { useProviderKeys } from '../lib/queries'
-import type { Framework, Run, RunKind } from '../types'
+import type { Run, RunRequest } from '../types'
 import { Play } from 'lucide-react'
 import { ErrorNotice, Loading, Notice } from './ui'
-
-export interface RunRequest { kind: RunKind; framework?: Framework; replace?: boolean }
 
 const REMEMBERED_KEY = 'testloom-provider-key'
 const remembered = () => { try { return localStorage.getItem(REMEMBERED_KEY) } catch { return null } }

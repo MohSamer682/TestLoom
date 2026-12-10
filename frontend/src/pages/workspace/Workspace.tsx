@@ -9,6 +9,7 @@ import { ReportStation } from './Report'
 import { useRun, type RunController } from '../../lib/useRun'
 import { ErrorNotice, Skeleton } from '../../components/ui'
 import { RunPanel } from '../../components/RunPanel'
+import { openCount } from '../../components/Review'
 import type { RunKind, WorkflowDraft } from '../../types'
 import { DocumentsStation } from './Documents'
 import { RequirementsStation } from './Requirements'
@@ -150,7 +151,7 @@ function Rail({ projectId }: { projectId: string }) {
 
 function draftState(draft: WorkflowDraft<unknown> | null | undefined, empty: string) {
   if (!draft) return { text: empty, done: false }
-  const open = draft.comments.filter((c) => c.status === 'OPEN').length
+  const open = openCount(draft.comments)
   if (draft.status === 'APPROVED') return { text: `Version ${draft.version} approved`, done: true }
   return { text: open ? `${plural(open, 'open comment')}` : `Draft version ${draft.version}`, done: false }
 }

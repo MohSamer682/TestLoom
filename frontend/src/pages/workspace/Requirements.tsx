@@ -4,12 +4,13 @@ import { api } from '../../api'
 import {
   findingLabel, itemKindLabel, plural, priorityLabel, qualityLabel, requirementTypeLabel, statusLabel, techniqueLabel,
 } from '../../lib/format'
+import { groupBy } from '../../lib/collections'
 import { useConditions, useFindings, useProjectMutation, useRequirements } from '../../lib/queries'
 import type { Finding, Priority, Requirement, ReviewStatus, TestCondition } from '../../types'
-import { CheckCheck } from 'lucide-react'
 import { Chevron, Empty, ErrorNotice, Field, Notice, PriorityTag, ReviewActions, Skeleton, StatusBadge } from '../../components/ui'
 import { Weave } from '../../components/coverage'
 import { RunLauncher } from '../../components/RunLauncher'
+import { ApproveAllButton, useApproveAll } from '../../components/ApproveAll'
 import type { StationProps } from './Workspace'
 
 type Filter = 'ALL' | ReviewStatus
@@ -21,7 +22,7 @@ export function RequirementsStation({ projectId, runs }: StationProps) {
   const conditions = useConditions(projectId)
   const [filter, setFilter] = useState<Filter>('ALL')
   const [open, setOpen] = useState<string | null>(null)
-  const approveAll = useProjectMutation(projectId, () => api(`/projects/${projectId}/requirements/approve-all`, { method: 'POST' }))
+  const approveAll = useApproveAll(projectId, 'requirements')
 
   const findingsByCode = useMemo(() => groupBy(findings.data ?? [], (f) => f.requirementCode ?? ''), [findings.data])
   const conditionsByCode = useMemo(() => groupBy(conditions.data ?? [], (c) => c.requirementCode), [conditions.data])
@@ -74,9 +75,7 @@ export function RequirementsStation({ projectId, runs }: StationProps) {
               </button>
             ))}
           </div>
-          <button className="btn btn-small" disabled={waiting === 0 || approveAll.isPending} onClick={() => approveAll.mutate()}>
-            <CheckCheck className="icon" aria-hidden="true" />{waiting ? `Approve the ${waiting} that need review` : 'Nothing left to review'}
-          </button>
+          <ApproveAllButton waiting={waiting} approve={approveAll} />
         </div>
         <ErrorNotice error={approveAll.error} />
         {shown.length === 0
@@ -228,12 +227,12 @@ function EditRequirement({ requirement, saving, error, onSave, onCancel }: {
       <div className="form-grid">
         <Field label="Likelihood of a defect" htmlFor={`likelihood-${id}`} hint="Complexity, many rules or states, integrations, unclear behaviour.">
           <select id={`likelihood-${id}`} className="select" value={likelihood} onChange={(e) => setLikelihood(e.target.value as Priority)}>
-            {(['HIGH', 'MEDIUM', 'LOW'] as const).map((p) => <option key={p} value={p}>{priorityLabel(p)}</option>)}
+            {priorityOptions}
           </select>
         </Field>
         <Field label="Impact if it fails" htmlFor={`impact-${id}`} hint="Money, legal or safety, data loss, many users, core flow.">
           <select id={`impact-${id}`} className="select" value={impact} onChange={(e) => setImpact(e.target.value as Priority)}>
-            {(['HIGH', 'MEDIUM', 'LOW'] as const).map((p) => <option key={p} value={p}>{priorityLabel(p)}</option>)}
+            {priorityOptions}
           </select>
         </Field>
         <p className="small soft" aria-live="polite">Risk level: <strong>{priorityLabel(riskLevel(likelihood, impact))}</strong> (likelihood × impact)</p>
@@ -249,6 +248,8 @@ function EditRequirement({ requirement, saving, error, onSave, onCancel }: {
     </form>
   )
 }
+
+const priorityOptions = (['HIGH', 'MEDIUM', 'LOW'] as const).map((p) => <option key={p} value={p}>{priorityLabel(p)}</option>)
 
 const weight: Record<Priority, number> = { HIGH: 3, MEDIUM: 2, LOW: 1 }
 /** Same rule as the server (core/risk/RiskLevel): 6 or more high, 3 to 4 medium, else low. */
@@ -287,10 +288,4 @@ function FindingText({ finding }: { finding: Finding }) {
       {finding.suggestion && <p className="soft">Suggested fix: {finding.suggestion}</p>}
     </div>
   )
-}
-
-function groupBy<T>(list: T[], key: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>()
-  for (const item of list) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
-  return groups
 }

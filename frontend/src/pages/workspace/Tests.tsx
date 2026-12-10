@@ -4,8 +4,9 @@ import { api } from '../../api'
 import { executionLabel, plural, statusLabel, techniqueLabel } from '../../lib/format'
 import { useProjectMutation, useSuites, useTestCases } from '../../lib/queries'
 import type { ExecutionStatus, ReviewStatus, Technique, TestCase, TestStep } from '../../types'
-import { CheckCheck, FileSpreadsheet, Plus, Trash2 } from 'lucide-react'
+import { FileSpreadsheet, Plus, Trash2 } from 'lucide-react'
 import { Chevron, Empty, ErrorNotice, Field, PriorityTag, ReviewActions, Skeleton, StatusBadge } from '../../components/ui'
+import { ApproveAllButton, useApproveAll } from '../../components/ApproveAll'
 import type { StationProps } from './Workspace'
 
 export function TestsStation({ projectId }: StationProps) {
@@ -15,7 +16,7 @@ export function TestsStation({ projectId }: StationProps) {
   const [technique, setTechnique] = useState<Technique | 'ALL'>('ALL')
   const [status, setStatus] = useState<ReviewStatus | 'ALL'>('ALL')
   const [open, setOpen] = useState<string | null>(null)
-  const approveAll = useProjectMutation(projectId, () => api(`/projects/${projectId}/test-cases/approve-all`, { method: 'POST' }))
+  const approveAll = useApproveAll(projectId, 'test-cases')
 
   if (testCases.isPending || suites.isPending) return <Skeleton rows={6} label="Loading test cases" />
   if (testCases.isError || suites.isError) return <ErrorNotice error={testCases.error ?? suites.error} />
@@ -72,9 +73,7 @@ export function TestsStation({ projectId }: StationProps) {
               </select>
             </label>
           </div>
-          <button className="btn btn-small" disabled={waiting === 0 || approveAll.isPending} onClick={() => approveAll.mutate()}>
-            <CheckCheck className="icon" aria-hidden="true" />{waiting ? `Approve the ${waiting} that need review` : 'Nothing left to review'}
-          </button>
+          <ApproveAllButton waiting={waiting} approve={approveAll} />
         </div>
         <ErrorNotice error={approveAll.error} />
 

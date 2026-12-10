@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Check, MessageSquarePlus, Trash2 } from 'lucide-react'
 import { api } from '../api'
+import { groupBy } from '../lib/collections'
 import { plural } from '../lib/format'
 import { useProjectMutation } from '../lib/queries'
 import type { RunController } from '../lib/useRun'
@@ -9,14 +10,9 @@ import { ErrorNotice, Notice } from './ui'
 import { RunLauncher } from './RunLauncher'
 
 /** Comments grouped by the item they are about; the whole-draft ones under ''. */
-export function commentsByTarget(comments: WorkflowComment[]) {
-  const map = new Map<string, WorkflowComment[]>()
-  for (const c of comments) {
-    const key = c.targetId ?? ''
-    map.set(key, [...(map.get(key) ?? []), c])
-  }
-  return map
-}
+export const commentsByTarget = (comments: WorkflowComment[]) => groupBy(comments, (c) => c.targetId ?? '')
+
+export const openCount = (comments: WorkflowComment[]) => comments.filter((c) => c.status === 'OPEN').length
 
 /**
  * The review bar of a draft: where it stands, and the two ways forward. Open comments go to the model, which
@@ -29,7 +25,7 @@ export function ReviewBar({ projectId, stage, draft, runs, reviseKind, what, blo
   blocked?: string
   children?: ReactNode
 }) {
-  const open = draft.comments.filter((c) => c.status === 'OPEN').length
+  const open = openCount(draft.comments)
   const approve = useProjectMutation(projectId, () => api(`/projects/${projectId}/workflow/${stage}/approve`, { method: 'POST' }))
   const approved = draft.status === 'APPROVED'
   const reason = open ? `Apply or withdraw the ${plural(open, 'open comment')} first.` : blocked

@@ -1,10 +1,8 @@
-import { Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { levelLabel, slug, techniqueLabel, testTypeLabel } from '../../lib/format'
-import { downloadText } from '../../lib/download'
 import { useTestPlan } from '../../lib/queries'
 import type { Technique } from '../../types'
-import { Empty, ErrorNotice, PriorityTag, Skeleton } from '../../components/ui'
+import { DownloadMarkdown, Empty, ErrorNotice, PriorityTag, Skeleton } from '../../components/ui'
 import type { StationProps } from './Workspace'
 
 /** The ISTQB test plan (CTFL 5.1.1), assembled by the server from this project's data. */
@@ -33,9 +31,7 @@ export function PlanStation({ projectId }: StationProps) {
           <h1>Test plan</h1>
           <p>Built from the test basis, the approved requirements, their risk and the techniques chosen. It updates as the project changes.</p>
         </div>
-        <button className="btn btn-small" onClick={() => downloadText(`test-plan-${slug(plan.project.name)}.md`, markdown)}>
-          <Download className="icon" aria-hidden="true" />Download as Markdown
-        </button>
+        <DownloadMarkdown filename={`test-plan-${slug(plan.project.name)}.md`} markdown={markdown} />
       </div>
 
       <Section title="1. Context and test basis">

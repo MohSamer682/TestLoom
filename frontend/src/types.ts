@@ -88,6 +88,8 @@ export interface Run {
   id: string; kind: RunKind; status: RunStatus; error: string | null
   stages: RunStage[]; startedAt: string; finishedAt: string | null
 }
+/** The body of POST /projects/{id}/runs, without the AI key. */
+export interface RunRequest { kind: RunKind; framework?: Framework; replace?: boolean }
 
 export interface BundleSummary {
   id: string; framework: Framework; createdAt: string; fileCount: number

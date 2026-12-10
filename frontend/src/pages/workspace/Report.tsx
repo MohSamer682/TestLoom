@@ -1,10 +1,8 @@
-import { Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { executionLabel, percent, slug, techniqueLabel } from '../../lib/format'
-import { downloadText } from '../../lib/download'
 import { useProject, useTestReport } from '../../lib/queries'
 import type { ExecutionStatus } from '../../types'
-import { Empty, ErrorNotice, Notice, Skeleton } from '../../components/ui'
+import { DownloadMarkdown, Empty, ErrorNotice, Notice, Skeleton } from '../../components/ui'
 import type { StationProps } from './Workspace'
 
 const order: ExecutionStatus[] = ['PASSED', 'FAILED', 'BLOCKED', 'NOT_RUN']
@@ -36,9 +34,7 @@ export function ReportStation({ projectId }: StationProps) {
           <h1>Test completion report</h1>
           <p>Every number is counted from the recorded results and the coverage links, never estimated.</p>
         </div>
-        <button className="btn btn-small" onClick={() => downloadText(`test-report-${slug(project.data?.name ?? 'project')}.md`, markdown)}>
-          <Download className="icon" aria-hidden="true" />Download as Markdown
-        </button>
+        <DownloadMarkdown filename={`test-report-${slug(project.data?.name ?? 'project')}.md`} markdown={markdown} />
       </div>
 
       {report.exitCriteriaMet

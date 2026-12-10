@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import { isActive } from '../components/RunPanel'
 import type { Run } from '../types'
 import { keys } from './queries'
+
+export const isActive = (run: Run | null | undefined): run is Run =>
+  !!run && (run.status === 'QUEUED' || run.status === 'RUNNING')
 
 /**
  * The project's latest pipeline run, kept live while it is in progress.

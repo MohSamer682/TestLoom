@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Check, Pencil, X } from 'lucide-react'
+import { Check, Download, Pencil, X } from 'lucide-react'
 import type { Priority, ReviewStatus } from '../types'
+import { downloadText } from '../lib/download'
 import { priorityLabel, statusLabel } from '../lib/format'
 import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 
@@ -108,6 +109,13 @@ export function ReviewActions({ status, busy, onReview, onEdit }: {
     </div>
   )
 }
+
+/** Saves Markdown the page already has, such as the test plan or the report. */
+export const DownloadMarkdown = ({ filename, markdown }: { filename: string; markdown: string }) => (
+  <button className="btn btn-small" onClick={() => downloadText(filename, markdown)}>
+    <Download className="icon" aria-hidden="true" />Download as Markdown
+  </button>
+)
 
 export const PriorityTag = ({ priority }: { priority: Priority }) => (
   <span className="tag">{priorityLabel(priority)} risk</span>

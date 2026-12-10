@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { stageLabel } from '../lib/format'
+import { isActive } from '../lib/useRun'
 import type { Run, RunKind, RunStage } from '../types'
 import { Notice } from './ui'
 
@@ -12,9 +13,6 @@ const titles: Record<RunKind, string> = {
   PLAN_TESTS: 'Building the test plan',
   REVISE_TEST_PLAN: 'Revising the test plan',
 }
-
-export const isActive = (run: Run | null | undefined): run is Run =>
-  !!run && (run.status === 'QUEUED' || run.status === 'RUNNING')
 
 function stageState({ status, detail }: RunStage): string {
   if (status === 'QUEUED') return 'Waiting'

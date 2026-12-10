@@ -5,7 +5,7 @@ import { useWorkflow } from '../../lib/queries'
 import type { BusinessAnalysis, PlanCase, PlanCaseType, PlanSuite, SuitePlan, WorkflowDraft } from '../../types'
 import { Chevron, Empty, ErrorNotice, Skeleton } from '../../components/ui'
 import { RunLauncher } from '../../components/RunLauncher'
-import { Comments, commentsByTarget, FirstDraft, ReviewBar, StaleNotice } from '../../components/Review'
+import { Comments, commentsByTarget, FirstDraft, openCount, ReviewBar, StaleNotice } from '../../components/Review'
 import type { StationProps } from './Workspace'
 
 const caseTypes: Record<PlanCaseType, string> = { POSITIVE: 'Positive', NEGATIVE: 'Negative', BOUNDARY: 'Boundary', EDGE: 'Edge case' }
@@ -70,10 +70,10 @@ function Draft({ projectId, runs, draft, analysis, plan }: StationProps & {
     <Comments projectId={projectId} stage="TEST_PLAN" targetId={target} label={label} comments={byTarget.get(target) ?? []} />
   )
   const cases = content.suites.flatMap((s) => s.cases)
-  const openOn = (target: string) => (byTarget.get(target) ?? []).filter((c) => c.status === 'OPEN').length
+  const openOn = (target: string) => openCount(byTarget.get(target) ?? [])
   const coverage = draft.coverage
   const analysisApproved = analysis.status === 'APPROVED'
-  const open = draft.comments.some((c) => c.status === 'OPEN')
+  const open = openCount(draft.comments) > 0
   const blocked = !analysisApproved ? 'Approve the changed analysis first.' : draft.stale ? 'Update the plan to the changed analysis first.' : undefined
 
   return (

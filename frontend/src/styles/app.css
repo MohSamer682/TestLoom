@@ -47,8 +47,6 @@ code, pre { font-family: var(--font-code); }
 .spread { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: center; justify-content: space-between; }
 .break { overflow-wrap: anywhere; }
 
-.glass { background: var(--surface); border: 1px solid var(--line); }
-
 /* App frame */
 .topbar {
   position: sticky; top: 0; z-index: var(--z-header);
