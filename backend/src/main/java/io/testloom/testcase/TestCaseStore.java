@@ -3,6 +3,7 @@ package io.testloom.testcase;
 import com.fasterxml.jackson.core.type.TypeReference;
 import io.testloom.common.JsonColumns;
 import io.testloom.common.NotFoundException;
+import io.testloom.common.Sequences;
 import io.testloom.core.model.ExecutionStatus;
 import io.testloom.core.model.Polarity;
 import io.testloom.core.model.Priority;
@@ -82,7 +83,7 @@ public class TestCaseStore {
     }
 
     public int nextSeq(UUID project) {
-        return db.sql("SELECT COALESCE(MAX(seq), 0) + 1 FROM test_case WHERE project_id = ?").param(project).query(Integer.class).single();
+        return Sequences.next(db, "test_case", project);
     }
 
     public void insert(UUID project, int seq, TestCase t) {

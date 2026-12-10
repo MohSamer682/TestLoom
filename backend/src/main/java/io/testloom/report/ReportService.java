@@ -2,7 +2,6 @@ package io.testloom.report;
 
 import io.testloom.core.coverage.CoverageCalculator;
 import io.testloom.core.coverage.CoverageReport;
-import io.testloom.core.model.Framework;
 import io.testloom.core.model.Priority;
 import io.testloom.core.plan.ExitCriteria;
 import io.testloom.core.plan.TestPlan;
@@ -13,8 +12,8 @@ import io.testloom.requirement.RequirementStore;
 import io.testloom.requirement.RequirementStore.Requirement;
 import io.testloom.scaffold.BundleStore;
 import io.testloom.testcase.TestCaseStore;
+import io.testloom.testcase.TestCaseStore.TestCase;
 import io.testloom.testcase.TestDesignStore;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -40,28 +39,32 @@ public class ReportService {
     }
 
     public CoverageReport coverage(UUID project) {
+        return coverage(project, cases.list(project));
+    }
+
+    private CoverageReport coverage(UUID project, List<TestCase> testCases) {
         return CoverageCalculator.report(
             requirements.list(project).stream().map(r -> new CoverageCalculator.RequirementView(r.code(), r.title(), r.priority(), r.status())).toList(),
             design.list(project).stream().map(c -> new CoverageCalculator.ConditionView(c.requirementCode(), c.technique(),
                 c.items().stream().map(i -> new CoverageCalculator.ItemView(i.code(), i.kind(), i.description())).toList())).toList(),
-            cases.list(project).stream().map(t -> new CoverageCalculator.CaseView(t.code(), t.status(), t.requirementCodes(), t.coverageItemCodes())).toList());
+            testCases.stream().map(t -> new CoverageCalculator.CaseView(t.code(), t.status(), t.requirementCodes(), t.coverageItemCodes())).toList());
     }
 
     public TestPlan plan(UUID project) {
         var p = projects.getUnscoped(project);
-        List<Framework> frameworks = bundles.list(project).stream().map(BundleStore.Summary::framework).distinct().sorted(Comparator.comparing(Framework::name)).toList();
         return TestPlan.build(new TestPlan.ProjectInfo(p.name(), p.description().isBlank() ? "No description yet." : p.description(), p.sutNotes()),
             documents.list(project).stream().map(d -> new TestPlan.DocumentRef(d.filename(), d.kind())).toList(),
             requirements.list(project).stream().map(ReportService::ref).toList(),
             design.list(project).stream().map(c -> new TestPlan.ConditionRef(c.requirementCode(), c.technique())).toList(),
-            frameworks, ExitCriteria.DEFAULT);
+            bundles.frameworks(project), ExitCriteria.DEFAULT);
     }
 
     public TestCompletionReport completion(UUID project) {
         int openHigh = (int) requirements.findings(project).stream().filter(f -> f.severity() == Priority.HIGH && !f.resolved()).count();
-        var results = cases.list(project).stream().filter(TestCaseStore.TestCase::live)
+        List<TestCase> testCases = cases.list(project);
+        var results = testCases.stream().filter(TestCase::live)
             .map(t -> new TestCompletionReport.CaseResult(t.code(), t.priority(), t.executionStatus())).toList();
-        return TestCompletionReport.build(coverage(project), results, openHigh, ExitCriteria.DEFAULT);
+        return TestCompletionReport.build(coverage(project, testCases), results, openHigh, ExitCriteria.DEFAULT);
     }
 
     private static TestPlan.RequirementRef ref(Requirement r) {

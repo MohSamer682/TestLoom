@@ -1,5 +1,8 @@
 package io.testloom.pipeline;
 
+import static io.testloom.core.text.Text.clean;
+import static io.testloom.core.text.Text.missing;
+
 import io.testloom.config.TestLoomProperties;
 import io.testloom.core.design.TechniqueRules;
 import io.testloom.core.model.CoverageItemKind;
@@ -78,11 +81,11 @@ public class DesignStage implements Stage {
                 for (Cond c : reply.conditions()) {
                     UUID id = UUID.randomUUID();
                     design.insertCondition(ctx.projectId(), cSeq, new Condition(id, "TCN-%03d".formatted(cSeq), c.requirementCode(), c.description().trim(),
-                        c.technique(), c.rationale() == null ? "" : c.rationale().trim(), List.of()));
+                        c.technique(), clean(c.rationale()), List.of()));
                     cSeq++;
                     for (CItem it : c.coverageItems()) {
                         design.insertItem(ctx.projectId(), id, iSeq, new Item(UUID.randomUUID(), "CI-%03d".formatted(iSeq), it.kind(), it.description().trim(),
-                            it.testData() == null ? "" : it.testData().trim(), it.expected() == null ? "" : it.expected().trim()));
+                            clean(it.testData()), clean(it.expected())));
                         iSeq++;
                         counts[1]++;
                     }
@@ -121,15 +124,15 @@ public class DesignStage implements Stage {
                 errors.add(at + ".technique is missing or not an ISTQB technique this tool uses.");
                 continue;
             }
-            if (c.description() == null || c.description().isBlank()) {
+            if (missing(c.description())) {
                 errors.add(at + ".description is required.");
             }
             List<CItem> items = c.coverageItems() == null ? List.of() : c.coverageItems();
             for (int j = 0; j < items.size(); j++) {
                 CItem it = items.get(j);
-                if (it.kind() == null || it.description() == null || it.description().isBlank()) {
+                if (it.kind() == null || missing(it.description())) {
                     errors.add(at + ".coverageItems[" + j + "] needs a kind and a description.");
-                } else if (it.kind() != CoverageItemKind.STATE && (it.expected() == null || it.expected().isBlank())) {
+                } else if (it.kind() != CoverageItemKind.STATE && (missing(it.expected()))) {
                     errors.add(at + ".coverageItems[" + j + "] needs the expected result (test oracle).");
                 }
             }

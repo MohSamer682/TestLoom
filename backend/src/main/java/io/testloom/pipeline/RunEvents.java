@@ -42,7 +42,10 @@ public class RunEvents {
     }
 
     private void remove(UUID run, SseEmitter emitter) {
-        listeners.getOrDefault(run, new CopyOnWriteArrayList<>()).remove(emitter);
+        listeners.computeIfPresent(run, (k, list) -> {
+            list.remove(emitter);
+            return list.isEmpty() ? null : list;
+        });
     }
 
     private static void send(SseEmitter emitter, RunStore.RunView view) {

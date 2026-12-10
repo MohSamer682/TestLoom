@@ -1,5 +1,8 @@
 package io.testloom.pipeline;
 
+import static io.testloom.core.text.Text.clean;
+import static io.testloom.core.text.Text.missing;
+
 import io.testloom.config.TestLoomProperties;
 import io.testloom.core.automation.AutomationSuitability;
 import io.testloom.core.design.TestCaseRules;
@@ -23,7 +26,6 @@ import io.testloom.testcase.TestDesignStore.Item;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +54,14 @@ public class TestWriter {
     record Placed(Item item, Condition condition) {
     }
 
+    /** One writing pass: how many items were uncovered, how many test cases it wrote, and how many items are still uncovered. */
+    public record Pass(int gaps, int written, int left) {
+    }
+
+    /** Requirements and test design read once per pass, plus the uncovered items of approved requirements in design order. */
+    record Work(Map<String, Requirement> requirements, List<Condition> conditions, List<Placed> todo) {
+    }
+
     static final int BATCH = 6;
 
     private final RequirementStore requirements;
@@ -68,22 +78,38 @@ public class TestWriter {
         this.maxTokens = p.llm().maxOutputTokens();
     }
 
-    /** Uncovered items of approved requirements, in design order. */
-    public List<Placed> uncovered(UUID project) {
-        Set<String> approved = requirements.list(project).stream().filter(r -> r.status() == ReviewStatus.APPROVED).map(Requirement::code).collect(Collectors.toSet());
+    public Pass pass(Stage.Context ctx) {
+        Work work = pending(ctx.projectId());
+        if (work.todo().isEmpty()) {
+            return new Pass(0, 0, 0);
+        }
+        int written = write(ctx, work);
+        Set<String> hit = cases.coveredItemCodes(ctx.projectId());
+        int left = (int) work.todo().stream().filter(p -> !hit.contains(p.item().code())).count();
+        return new Pass(work.todo().size(), written, left);
+    }
+
+    Work pending(UUID project) {
+        Map<String, Requirement> reqs = requirements.list(project).stream().collect(Collectors.toMap(Requirement::code, Function.identity()));
+        List<Condition> conditions = design.list(project);
         Set<String> hit = cases.coveredItemCodes(project);
-        return design.list(project).stream().filter(c -> approved.contains(c.requirementCode()))
+        List<Placed> todo = conditions.stream().filter(c -> approved(reqs.get(c.requirementCode())))
             .flatMap(c -> c.items().stream().map(i -> new Placed(i, c))).filter(p -> !hit.contains(p.item().code())).toList();
+        return new Work(reqs, conditions, todo);
+    }
+
+    private static boolean approved(Requirement r) {
+        return r != null && r.status() == ReviewStatus.APPROVED;
     }
 
     /** Returns the number of test cases written. */
-    public int write(Stage.Context ctx, List<Placed> todo) {
-        Map<String, Requirement> reqs = requirements.list(ctx.projectId()).stream().collect(Collectors.toMap(Requirement::code, Function.identity()));
+    private int write(Stage.Context ctx, Work work) {
+        Map<String, Requirement> reqs = work.requirements();
         Map<String, ItemRef> allItems = new HashMap<>();
-        design.list(ctx.projectId()).forEach(c -> c.items().forEach(i -> allItems.put(i.code(), new ItemRef(c.code(), i.kind()))));
+        work.conditions().forEach(c -> c.items().forEach(i -> allItems.put(i.code(), new ItemRef(c.code(), i.kind()))));
 
         Map<Condition, List<Item>> byCondition = new LinkedHashMap<>();
-        todo.forEach(p -> byCondition.computeIfAbsent(p.condition(), k -> new ArrayList<>()).add(p.item()));
+        work.todo().forEach(p -> byCondition.computeIfAbsent(p.condition(), k -> new ArrayList<>()).add(p.item()));
         List<Map.Entry<Condition, List<Item>>> groups = new ArrayList<>(byCondition.entrySet());
 
         List<Reply> replies = new ArrayList<>();
@@ -104,8 +130,8 @@ public class TestWriter {
                         c.automation().featureStability(), priority, c.automation().needsHumanJudgement() || c.technique() == Technique.EXPLORATORY,
                         c.automation().repeatsWithManyDataSets()));
                     UUID suite = suiteFor(ctx.projectId(), lead, c.technique());
-                    cases.insert(ctx.projectId(), seq, new TestCase(UUID.randomUUID(), "TC-%03d".formatted(seq), suite, c.title().trim(), text(c.objective()),
-                        text(c.preconditions()), text(c.postconditions()), c.steps(), priority, c.polarity(), c.technique(), c.requirementCodes(),
+                    cases.insert(ctx.projectId(), seq, new TestCase(UUID.randomUUID(), "TC-%03d".formatted(seq), suite, c.title().trim(), clean(c.objective()),
+                        clean(c.preconditions()), clean(c.postconditions()), c.steps(), priority, c.polarity(), c.technique(), c.requirementCodes(),
                         c.coverageItemCodes(), assessment.candidate(), String.join(" ", assessment.reasons()), ReviewStatus.NEEDS_REVIEW,
                         ExecutionStatus.NOT_RUN, "", null));
                     seq++;
@@ -173,7 +199,7 @@ public class TestWriter {
         for (int i = 0; i < reply.testCases().size(); i++) {
             Case c = reply.testCases().get(i);
             String at = "testCases[" + i + "]";
-            if (c.title() == null || c.title().isBlank() || c.title().length() > 200) {
+            if (missing(c.title()) || c.title().length() > 200) {
                 errors.add(at + ".title is required and at most 200 characters.");
             }
             if (c.polarity() == null || c.technique() == null || c.automation() == null
@@ -183,7 +209,7 @@ public class TestWriter {
             }
             List<String> reqCodes = c.requirementCodes() == null ? List.of() : c.requirementCodes();
             List<String> itemCodes = c.coverageItemCodes() == null ? List.of() : c.coverageItemCodes();
-            reqCodes.stream().filter(code -> !reqs.containsKey(code) || reqs.get(code).status() != ReviewStatus.APPROVED)
+            reqCodes.stream().filter(code -> !approved(reqs.get(code)))
                 .forEach(code -> errors.add(at + " cites " + code + ", which is not an approved requirement."));
             if (itemCodes.isEmpty()) {
                 errors.add(at + " covers no coverage item.");
@@ -208,7 +234,7 @@ public class TestWriter {
                 .forEach(code -> errors.add(at + " lists " + code + " but covers none of its coverage items; list only the requirements it tests."));
             if (c.steps() != null) {
                 for (int j = 0; j < c.steps().size(); j++) {
-                    if (c.steps().get(j).action() == null || c.steps().get(j).action().isBlank()) {
+                    if (missing(c.steps().get(j).action())) {
                         errors.add(at + " step " + (j + 1) + " has no action.");
                     }
                 }
@@ -218,9 +244,5 @@ public class TestWriter {
             errors.addAll(TestCaseRules.check(new TestCaseRules.CaseInput(at, c.polarity(), reqCodes, itemCodes, steps), allItems));
         }
         return errors;
-    }
-
-    private static String text(String s) {
-        return s == null ? "" : s.trim();
     }
 }

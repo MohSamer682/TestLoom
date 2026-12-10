@@ -1,5 +1,8 @@
 package io.testloom.workflow;
 
+import static io.testloom.core.text.Text.clean;
+import static io.testloom.core.text.Text.missing;
+
 import io.testloom.workflow.BusinessAnalysis.Feature;
 import io.testloom.workflow.BusinessAnalysis.Functionality;
 import io.testloom.workflow.BusinessAnalysis.Module;
@@ -85,14 +88,14 @@ public final class WorkflowRules {
             for (Feature f : m.features()) {
                 List<Functionality> ns = new ArrayList<>();
                 for (Functionality n : f.functionalities()) {
-                    ns.add(new Functionality(fns.next(n.id()), trim(n.name()), trim(n.description()), trim(n.actor()), trim(n.sourceRef()),
+                    ns.add(new Functionality(fns.next(n.id()), clean(n.name()), clean(n.description()), clean(n.actor()), clean(n.sourceRef()),
                         lines(n.businessRules())));
                 }
-                fs.add(new Feature(features.next(f.id()), trim(f.name()), trim(f.description()), f.priority(), ns));
+                fs.add(new Feature(features.next(f.id()), clean(f.name()), clean(f.description()), f.priority(), ns));
             }
-            out.add(new Module(modules.next(m.id()), trim(m.name()), trim(m.description()), fs));
+            out.add(new Module(modules.next(m.id()), clean(m.name()), clean(m.description()), fs));
         }
-        return new BusinessAnalysis(trim(a.summary()), out, lines(a.openQuestions()));
+        return new BusinessAnalysis(clean(a.summary()), out, lines(a.openQuestions()));
     }
 
     public static Set<String> ids(BusinessAnalysis a) {
@@ -215,13 +218,13 @@ public final class WorkflowRules {
         for (Suite s : plan.suites()) {
             List<Case> cs = new ArrayList<>();
             for (Case c : s.cases()) {
-                cs.add(new Case(cases.next(c.id()), trim(c.title()), List.copyOf(new LinkedHashSet<>(c.functionalityIds())), c.type(), c.priority(),
-                    trim(c.preconditions()), trim(c.testData()),
-                    c.steps().stream().map(st -> new Step(trim(st.action()), trim(st.expected()))).toList()));
+                cs.add(new Case(cases.next(c.id()), clean(c.title()), List.copyOf(new LinkedHashSet<>(c.functionalityIds())), c.type(), c.priority(),
+                    clean(c.preconditions()), clean(c.testData()),
+                    c.steps().stream().map(st -> new Step(clean(st.action()), clean(st.expected()))).toList()));
             }
-            out.add(new Suite(suites.next(s.id()), s.featureId(), trim(s.name()), trim(s.description()), cs));
+            out.add(new Suite(suites.next(s.id()), s.featureId(), clean(s.name()), clean(s.description()), cs));
         }
-        return new TestSuitePlan(trim(plan.objective()), trim(plan.scope()), trim(plan.approach()), lines(plan.entryCriteria()),
+        return new TestSuitePlan(clean(plan.objective()), clean(plan.scope()), clean(plan.approach()), lines(plan.entryCriteria()),
             lines(plan.exitCriteria()), out);
     }
 
@@ -269,7 +272,7 @@ public final class WorkflowRules {
         }
 
         String next(String proposed) {
-            String id = proposed == null ? "" : proposed.trim();
+            String id = clean(proposed);
             if (reserved.contains(id) && taken.add(id)) {
                 return id;
             }
@@ -280,14 +283,6 @@ public final class WorkflowRules {
             taken.add(fresh);
             return fresh;
         }
-    }
-
-    private static boolean missing(String s) {
-        return s == null || s.isBlank();
-    }
-
-    private static String trim(String s) {
-        return s == null ? "" : s.trim();
     }
 
     private static List<String> lines(List<String> list) {

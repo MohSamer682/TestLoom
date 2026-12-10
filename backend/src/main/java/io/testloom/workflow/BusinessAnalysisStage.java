@@ -1,14 +1,13 @@
 package io.testloom.workflow;
 
+import io.testloom.common.BadRequestException;
 import io.testloom.config.TestLoomProperties;
-import io.testloom.core.text.Chunker;
 import io.testloom.ingest.DocumentStore;
 import io.testloom.pipeline.Stage;
 import io.testloom.pipeline.StageException;
 import io.testloom.pipeline.StageName;
 import io.testloom.pipeline.StructuredCaller;
 import io.testloom.project.ProjectStore;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -47,20 +46,15 @@ public class BusinessAnalysisStage implements Stage {
 
     @Override
     public void check(UUID projectId) {
-        if (documents.texts(projectId).isEmpty()) {
-            throw new io.testloom.common.BadRequestException("Add at least one requirements document first.");
+        if (!documents.any(projectId)) {
+            throw new BadRequestException("Add at least one requirements document first.");
         }
     }
 
     @Override
     public String run(Context ctx) {
         var project = projects.getUnscoped(ctx.projectId());
-        List<String[]> parts = new ArrayList<>();
-        for (var d : documents.texts(ctx.projectId())) {
-            for (String text : Chunker.split(d.content(), chunkChars)) {
-                parts.add(new String[] {d.filename() + " (" + d.kind() + ")", text});
-            }
-        }
+        List<DocumentStore.Part> parts = documents.parts(ctx.projectId(), chunkChars);
         if (parts.isEmpty()) {
             throw new StageException("Add at least one requirements document first.");
         }
@@ -72,8 +66,8 @@ public class BusinessAnalysisStage implements Stage {
                 user.append("Analysis of the earlier parts (extend it with this part and reply with the complete analysis):\n")
                     .append(workflow.write(analysis)).append("\n\n");
             }
-            user.append("Document: ").append(parts.get(i)[0]).append(" — part ").append(i + 1).append(" of ").append(parts.size())
-                .append("\n\n<<<\n").append(parts.get(i)[1]).append("\n>>>");
+            user.append("Document: ").append(parts.get(i).source()).append(" — part ").append(i + 1).append(" of ").append(parts.size())
+                .append("\n\n<<<\n").append(parts.get(i).text()).append("\n>>>");
             analysis = WorkflowRules.normalize(StructuredCaller.call(ctx.llm(), WorkflowPrompts.BUSINESS_ANALYSIS, user.toString(), maxTokens,
                 BusinessAnalysis.class, WorkflowRules::validate));
         }

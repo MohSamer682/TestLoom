@@ -1,5 +1,8 @@
 package io.testloom.pipeline;
 
+import static io.testloom.core.text.Text.clean;
+import static io.testloom.core.text.Text.missing;
+
 import io.testloom.config.TestLoomProperties;
 import io.testloom.core.model.FindingCategory;
 import io.testloom.core.model.Priority;
@@ -7,7 +10,6 @@ import io.testloom.core.model.QualityCharacteristic;
 import io.testloom.core.model.RequirementType;
 import io.testloom.core.model.ReviewStatus;
 import io.testloom.core.risk.RiskLevel;
-import io.testloom.core.text.Chunker;
 import io.testloom.ingest.DocumentStore;
 import io.testloom.project.ProjectStore;
 import io.testloom.requirement.RequirementStore;
@@ -37,9 +39,6 @@ public class AnalyseStage implements Stage {
     public record Find(String requirementRef, FindingCategory category, Priority severity, String description, String suggestion) {
     }
 
-    private record Part(String source, String text) {
-    }
-
     private final DocumentStore documents;
     private final ProjectStore projects;
     private final RequirementStore requirements;
@@ -63,17 +62,11 @@ public class AnalyseStage implements Stage {
 
     @Override
     public String run(Context ctx) {
-        List<DocumentStore.DocumentText> docs = documents.texts(ctx.projectId());
-        if (docs.isEmpty()) {
+        List<DocumentStore.Part> parts = documents.parts(ctx.projectId(), chunkChars);
+        if (parts.isEmpty()) {
             throw new StageException("Add at least one document before analysing.");
         }
         var project = projects.getUnscoped(ctx.projectId());
-        List<Part> parts = new ArrayList<>();
-        for (var d : docs) {
-            for (String text : Chunker.split(d.content(), chunkChars)) {
-                parts.add(new Part(d.filename() + " (" + d.kind() + ")", text));
-            }
-        }
         List<Reply> replies = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             ctx.progress().accept("Reading part " + (i + 1) + " of " + parts.size());
@@ -98,13 +91,13 @@ public class AnalyseStage implements Stage {
                     codes.put(r.ref(), code);
                     requirements.insert(ctx.projectId(), seq++, new Requirement(UUID.randomUUID(), code, r.title().trim(), r.statement().trim(), r.type(),
                         r.type() == RequirementType.NON_FUNCTIONAL ? r.qualityCharacteristic() : null, r.feature().trim(), r.likelihood(), r.impact(),
-                        RiskLevel.of(r.likelihood(), r.impact()), blank(r.priorityRationale()), r.sourceRef().trim(),
+                        RiskLevel.of(r.likelihood(), r.impact()), clean(r.priorityRationale()), r.sourceRef().trim(),
                         r.acceptanceCriteria() == null ? List.of() : r.acceptanceCriteria(), ReviewStatus.NEEDS_REVIEW));
                     counts[0]++;
                 }
                 for (Find f : reply.findings()) {
                     requirements.insertFinding(ctx.projectId(), new Finding(UUID.randomUUID(), f.requirementRef() == null ? null : codes.get(f.requirementRef()),
-                        f.category(), f.severity(), f.description().trim(), blank(f.suggestion()), false));
+                        f.category(), f.severity(), f.description().trim(), clean(f.suggestion()), false));
                     counts[1]++;
                 }
             }
@@ -122,7 +115,7 @@ public class AnalyseStage implements Stage {
         for (int i = 0; i < reply.requirements().size(); i++) {
             Req r = reply.requirements().get(i);
             String at = "requirements[" + i + "]";
-            if (r.ref() == null || r.ref().isBlank() || !refs.add(r.ref())) {
+            if (missing(r.ref()) || !refs.add(r.ref())) {
                 errors.add(at + ".ref must be a unique id such as R" + (i + 1) + ".");
             }
             if (missing(r.title()) || r.title().length() > 200) {
@@ -159,11 +152,4 @@ public class AnalyseStage implements Stage {
         return errors;
     }
 
-    private static boolean missing(String s) {
-        return s == null || s.isBlank();
-    }
-
-    private static String blank(String s) {
-        return s == null ? "" : s.trim();
-    }
 }

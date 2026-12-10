@@ -1,5 +1,7 @@
 package io.testloom.project;
 
+import static io.testloom.core.text.Text.clean;
+
 import io.testloom.auth.CurrentUser;
 import io.testloom.project.ProjectStore.ProjectView;
 import jakarta.validation.Valid;
@@ -32,8 +34,7 @@ public class ProjectController {
 
     @PostMapping
     public ProjectView create(@Valid @RequestBody NewProject body) {
-        return projects.create(user.id(), body.name().trim(), body.description() == null ? "" : body.description().trim(),
-            body.sutNotes() == null ? "" : body.sutNotes().trim());
+        return projects.create(user.id(), body.name().trim(), clean(body.description()), clean(body.sutNotes()));
     }
 
     @GetMapping("/{id}")

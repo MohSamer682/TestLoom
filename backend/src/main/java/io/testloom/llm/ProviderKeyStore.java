@@ -1,5 +1,6 @@
 package io.testloom.llm;
 
+import io.testloom.common.DbTime;
 import io.testloom.common.NotFoundException;
 import io.testloom.core.security.SecretCipher;
 import java.sql.Timestamp;
@@ -35,10 +36,12 @@ public class ProviderKeyStore {
 
     public KeyView create(UUID owner, String label, Provider provider, String baseUrl, String model, String apiKey) {
         UUID id = UUID.randomUUID();
+        Instant now = DbTime.now();
+        String last4 = apiKey.substring(apiKey.length() - 4);
         db.sql("INSERT INTO provider_key (id, owner_id, label, provider, base_url, model, secret, last4, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-            .params(id, owner, label, provider.name(), baseUrl, model, cipher.encrypt(apiKey), apiKey.substring(apiKey.length() - 4), Timestamp.from(Instant.now()))
+            .params(id, owner, label, provider.name(), baseUrl, model, cipher.encrypt(apiKey), last4, Timestamp.from(now))
             .update();
-        return list(owner).stream().filter(k -> k.id().equals(id)).findFirst().orElseThrow();
+        return new KeyView(id, label, provider, baseUrl, model, last4, now);
     }
 
     public KeySecret secret(UUID id, UUID owner) {

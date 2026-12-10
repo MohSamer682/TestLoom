@@ -1,5 +1,6 @@
 package io.testloom.testcase;
 
+import io.testloom.common.Sequences;
 import io.testloom.core.model.CoverageItemKind;
 import io.testloom.core.model.Technique;
 import java.util.ArrayList;
@@ -41,11 +42,11 @@ public class TestDesignStore {
     }
 
     public int nextConditionSeq(UUID project) {
-        return db.sql("SELECT COALESCE(MAX(seq), 0) + 1 FROM test_condition WHERE project_id = ?").param(project).query(Integer.class).single();
+        return Sequences.next(db, "test_condition", project);
     }
 
     public int nextItemSeq(UUID project) {
-        return db.sql("SELECT COALESCE(MAX(seq), 0) + 1 FROM coverage_item WHERE project_id = ?").param(project).query(Integer.class).single();
+        return Sequences.next(db, "coverage_item", project);
     }
 
     public void insertCondition(UUID project, int seq, Condition c) {

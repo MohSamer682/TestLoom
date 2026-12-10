@@ -19,13 +19,11 @@ public class GapFillStage implements Stage {
 
     @Override
     public String run(Context ctx) {
-        var gaps = writer.uncovered(ctx.projectId());
-        if (gaps.isEmpty()) {
+        TestWriter.Pass pass = writer.pass(ctx);
+        if (pass.gaps() == 0) {
             return "No gaps: every coverage item has a test";
         }
-        int n = writer.write(ctx, gaps);
-        int left = writer.uncovered(ctx.projectId()).size();
-        return n + " test cases fill " + (gaps.size() - left) + " of " + gaps.size() + " gaps"
-            + (left > 0 ? "; " + left + " still uncovered, see the Coverage tab" : "");
+        return pass.written() + " test cases fill " + (pass.gaps() - pass.left()) + " of " + pass.gaps() + " gaps"
+            + (pass.left() > 0 ? "; " + pass.left() + " still uncovered, see the Coverage tab" : "");
     }
 }

@@ -1,5 +1,6 @@
 package io.testloom.workflow;
 
+import io.testloom.common.DbTime;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -65,14 +66,16 @@ public class WorkflowStore {
     }
 
     public List<Comment> open(UUID project, WorkflowStage stage) {
-        return comments(project, stage).stream().filter(c -> c.status() == CommentStatus.OPEN).toList();
+        return db.sql("SELECT * FROM workflow_comment WHERE project_id = ? AND stage = ? AND status = 'OPEN' ORDER BY created_at, id")
+            .params(project, stage.name()).query(this::comment).list();
     }
 
     public Comment addComment(UUID project, WorkflowStage stage, String targetId, String body) {
         UUID id = UUID.randomUUID();
+        Instant now = DbTime.now();
         db.sql("INSERT INTO workflow_comment (id, project_id, stage, target_id, body, status, created_at) VALUES (?, ?, ?, ?, ?, 'OPEN', ?)")
-            .params(id, project, stage.name(), targetId, body, Timestamp.from(Instant.now())).update();
-        return db.sql("SELECT * FROM workflow_comment WHERE id = ?").param(id).query(this::comment).single();
+            .params(id, project, stage.name(), targetId, body, Timestamp.from(now)).update();
+        return new Comment(id, stage, targetId, body, CommentStatus.OPEN, null, null, now);
     }
 
     /** Only open comments can be withdrawn; applied ones are the record of what changed. */

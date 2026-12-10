@@ -1,5 +1,6 @@
 package io.testloom.project;
 
+import io.testloom.common.DbTime;
 import io.testloom.common.NotFoundException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -24,7 +25,7 @@ public class ProjectStore {
           (SELECT COUNT(*) FROM source_document d WHERE d.project_id = p.id) AS documents,
           (SELECT COUNT(*) FROM requirement r WHERE r.project_id = p.id) AS requirements,
           (SELECT COUNT(*) FROM test_case t WHERE t.project_id = p.id) AS test_cases
-        FROM project p WHERE p.owner_id = :owner
+        FROM project p
         """;
 
     private final JdbcClient db;
@@ -34,33 +35,32 @@ public class ProjectStore {
     }
 
     public List<ProjectView> list(UUID owner) {
-        return db.sql(SELECT + " ORDER BY p.created_at DESC").param("owner", owner).query(this::row).list();
+        return db.sql(SELECT + " WHERE p.owner_id = ? ORDER BY p.created_at DESC").param(owner).query(this::row).list();
     }
 
     public ProjectView get(UUID id, UUID owner) {
-        return db.sql(SELECT + " AND p.id = :id").param("owner", owner).param("id", id).query(this::row).optional()
+        return db.sql(SELECT + " WHERE p.id = ? AND p.owner_id = ?").params(id, owner).query(this::row).optional()
             .orElseThrow(ProjectStore::missing);
     }
 
     /** For callers that already checked ownership (a controller, or a run when it started). */
     public ProjectView getUnscoped(UUID id) {
-        UUID owner = db.sql("SELECT owner_id FROM project WHERE id = ?").param(id).query(UUID.class).single();
-        return get(id, owner);
+        return db.sql(SELECT + " WHERE p.id = ?").param(id).query(this::row).optional().orElseThrow(ProjectStore::missing);
     }
 
     /** Every project-scoped endpoint calls this first, so another user's data reads as "not found". */
     public void requireOwned(UUID id, UUID owner) {
-        boolean mine = db.sql("SELECT COUNT(*) FROM project WHERE id = ? AND owner_id = ?").params(id, owner).query(Integer.class).single() > 0;
-        if (!mine) {
+        if (db.sql("SELECT 1 FROM project WHERE id = ? AND owner_id = ?").params(id, owner).query(Integer.class).optional().isEmpty()) {
             throw missing();
         }
     }
 
     public ProjectView create(UUID owner, String name, String description, String sutNotes) {
         UUID id = UUID.randomUUID();
+        Instant now = DbTime.now();
         db.sql("INSERT INTO project (id, owner_id, name, description, sut_notes, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-            .params(id, owner, name, description, sutNotes, Timestamp.from(Instant.now())).update();
-        return get(id, owner);
+            .params(id, owner, name, description, sutNotes, Timestamp.from(now)).update();
+        return new ProjectView(id, name, description, sutNotes, now, new Counts(0, 0, 0));
     }
 
     public void delete(UUID id, UUID owner) {

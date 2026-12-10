@@ -1,5 +1,7 @@
 package io.testloom.workflow;
 
+import static io.testloom.core.text.Text.missing;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import io.testloom.common.BadRequestException;
 import io.testloom.common.ConflictException;
@@ -53,13 +55,13 @@ public class WorkflowService {
 
     public Comment comment(UUID project, WorkflowStage stage, String targetId, String body) {
         Doc doc = store.find(project, stage).orElseThrow(() -> new BadRequestException("There is no draft to comment on yet."));
-        if (body == null || body.isBlank()) {
+        if (missing(body)) {
             throw new BadRequestException("Write what should change.");
         }
         if (body.length() > 4000) {
             throw new BadRequestException("Keep a comment under 4000 characters.");
         }
-        String target = targetId == null || targetId.isBlank() ? null : targetId.trim();
+        String target = missing(targetId) ? null : targetId.trim();
         Set<String> ids = stage == WorkflowStage.ANALYSIS ? WorkflowRules.ids(analysis(doc)) : WorkflowRules.ids(plan(doc));
         if (target != null && !ids.contains(target)) {
             throw new BadRequestException(target + " is not an item of this draft.");
@@ -103,10 +105,6 @@ public class WorkflowService {
             stage == WorkflowStage.ANALYSIS ? "Run the business analysis first." : "Draft the test plan first."));
     }
 
-    public boolean planIsStale(UUID project) {
-        return store.find(project, WorkflowStage.TEST_PLAN).map(d -> stale(d, store.find(project, WorkflowStage.ANALYSIS))).orElse(false);
-    }
-
     private static void requireApproved(Optional<Doc> analysis) {
         if (analysis.isEmpty()) {
             throw new BadRequestException("Run the business analysis first.");
@@ -117,7 +115,12 @@ public class WorkflowService {
     }
 
     private static boolean stale(Doc plan, Optional<Doc> analysis) {
-        return analysis.isEmpty() || plan.basedOn() == null || plan.basedOn() != analysis.get().version();
+        return analysis.map(a -> stale(plan, a)).orElse(true);
+    }
+
+    /** True when the plan was drafted on another version of the analysis than this one. */
+    static boolean stale(Doc plan, Doc analysis) {
+        return plan.basedOn() == null || plan.basedOn() != analysis.version();
     }
 
     // ---- reading and writing the documents ----

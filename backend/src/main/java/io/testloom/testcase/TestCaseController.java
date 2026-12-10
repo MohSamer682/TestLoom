@@ -1,7 +1,12 @@
 package io.testloom.testcase;
 
+import static io.testloom.common.PatchFields.optional;
+import static io.testloom.common.PatchFields.text;
+import static io.testloom.core.text.Text.missing;
+
 import io.testloom.auth.CurrentUser;
 import io.testloom.common.BadRequestException;
+import io.testloom.common.DbTime;
 import io.testloom.core.model.CoverageItemKind;
 import io.testloom.core.model.ExecutionStatus;
 import io.testloom.core.model.ReviewStatus;
@@ -34,6 +39,8 @@ public class TestCaseController {
                         @Size(max = 4000) String postconditions, List<Step> steps, ReviewStatus status, ExecutionStatus executionStatus,
                         @Size(max = 4000) String actualResult) {
     }
+
+    private static final String EMPTIED = "The title and objective cannot be emptied.";
 
     private final TestCaseStore cases;
     private final TestDesignStore design;
@@ -83,34 +90,24 @@ public class TestCaseController {
         }
         for (int i = 0; i < steps.size(); i++) {
             Step s = steps.get(i);
-            if (s.action() == null || s.action().isBlank() || s.expectedResult() == null || s.expectedResult().isBlank()) {
+            if (missing(s.action()) || missing(s.expectedResult())) {
                 throw new BadRequestException("Step " + (i + 1) + " needs an action and an expected result.");
             }
         }
         ExecutionStatus exec = p.executionStatus() != null ? p.executionStatus() : t.executionStatus();
-        String actual = p.actualResult() != null ? p.actualResult().trim() : t.actualResult();
+        String actual = optional(p.actualResult(), t.actualResult());
         if (exec != t.executionStatus() && exec != ExecutionStatus.NOT_RUN && t.status() == ReviewStatus.REJECTED) {
             throw new BadRequestException("A rejected test case cannot be executed. Approve it first.");
         }
         if (exec == ExecutionStatus.FAILED && actual.isBlank()) {
             throw new BadRequestException("Record the actual result for a failed test, so the defect can be reported.");
         }
-        Instant executedAt = exec == ExecutionStatus.NOT_RUN ? null : exec != t.executionStatus() ? Instant.now() : t.executedAt();
-        TestCase updated = new TestCase(t.id(), t.code(), t.suiteId(), text(p.title(), t.title()), text(p.objective(), t.objective()),
-            p.preconditions() != null ? p.preconditions().trim() : t.preconditions(), p.postconditions() != null ? p.postconditions().trim() : t.postconditions(),
+        Instant executedAt = exec == ExecutionStatus.NOT_RUN ? null : exec != t.executionStatus() ? DbTime.now() : t.executedAt();
+        TestCase updated = new TestCase(t.id(), t.code(), t.suiteId(), text(p.title(), t.title(), EMPTIED), text(p.objective(), t.objective(), EMPTIED),
+            optional(p.preconditions(), t.preconditions()), optional(p.postconditions(), t.postconditions()),
             steps, t.priority(), t.polarity(), t.technique(), t.requirementCodes(), t.coverageItemCodes(), t.automationCandidate(), t.automationRationale(),
             p.status() != null ? p.status() : t.status(), exec, actual, executedAt);
         cases.update(updated);
         return updated;
-    }
-
-    private static String text(String value, String current) {
-        if (value == null) {
-            return current;
-        }
-        if (value.isBlank()) {
-            throw new BadRequestException("The title and objective cannot be emptied.");
-        }
-        return value.trim();
     }
 }

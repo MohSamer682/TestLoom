@@ -48,7 +48,7 @@ public class ExportController {
     public ResponseEntity<byte[]> csv(@PathVariable UUID id) {
         projects.requireOwned(id, user.id());
         StringBuilder out = new StringBuilder("﻿").append(CsvWriter.row(CASE_HEADER)).append("\r\n");
-        caseRows(id).forEach(r -> out.append(CsvWriter.row(r)).append("\r\n"));
+        caseRows(id, cases.list(id)).forEach(r -> out.append(CsvWriter.row(r)).append("\r\n"));
         return file(out.toString().getBytes(StandardCharsets.UTF_8), "text/csv; charset=utf-8", "test-cases.csv");
     }
 
@@ -58,7 +58,7 @@ public class ExportController {
         var reqs = requirements.list(id);
         var all = cases.list(id);
         try (var wb = new XSSFWorkbook(); var out = new ByteArrayOutputStream()) {
-            sheet(wb.createSheet("Test cases"), CASE_HEADER, caseRows(id));
+            sheet(wb.createSheet("Test cases"), CASE_HEADER, caseRows(id, all));
             sheet(wb.createSheet("Requirements"), List.of("Code", "Title", "Statement", "Type", "Quality characteristic", "Feature", "Likelihood", "Impact",
                     "Risk level", "Risk rationale", "Source", "Acceptance criteria", "Review status"),
                 reqs.stream().map(r -> List.of(r.code(), r.title(), r.statement(), r.type().name(), r.qualityCharacteristic() == null ? "" : r.qualityCharacteristic().name(),
@@ -78,9 +78,9 @@ public class ExportController {
         }
     }
 
-    private List<List<String>> caseRows(UUID project) {
+    private List<List<String>> caseRows(UUID project, List<TestCase> all) {
         Map<UUID, Suite> suites = cases.suites(project).stream().collect(Collectors.toMap(Suite::id, Function.identity()));
-        return cases.list(project).stream().flatMap(t -> {
+        return all.stream().flatMap(t -> {
             Suite s = suites.get(t.suiteId());
             return IntStream.range(0, Math.max(1, t.steps().size())).mapToObj(i -> {
                 var step = t.steps().isEmpty() ? null : t.steps().get(i);

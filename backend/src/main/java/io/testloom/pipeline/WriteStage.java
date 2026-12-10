@@ -18,12 +18,10 @@ public class WriteStage implements Stage {
 
     @Override
     public String run(Context ctx) {
-        var todo = writer.uncovered(ctx.projectId());
-        if (todo.isEmpty()) {
+        TestWriter.Pass pass = writer.pass(ctx);
+        if (pass.gaps() == 0) {
             return "Every coverage item already has a test";
         }
-        int n = writer.write(ctx, todo);
-        int left = writer.uncovered(ctx.projectId()).size();
-        return n + " test cases written" + (left > 0 ? "; " + left + " coverage items left for gap-fill" : "");
+        return pass.written() + " test cases written" + (pass.left() > 0 ? "; " + pass.left() + " coverage items left for gap-fill" : "");
     }
 }

@@ -3,6 +3,7 @@ package io.testloom.requirement;
 import com.fasterxml.jackson.core.type.TypeReference;
 import io.testloom.common.JsonColumns;
 import io.testloom.common.NotFoundException;
+import io.testloom.common.Sequences;
 import io.testloom.core.model.FindingCategory;
 import io.testloom.core.model.Priority;
 import io.testloom.core.model.QualityCharacteristic;
@@ -46,7 +47,7 @@ public class RequirementStore {
     }
 
     public int nextSeq(UUID project) {
-        return db.sql("SELECT COALESCE(MAX(seq), 0) + 1 FROM requirement WHERE project_id = ?").param(project).query(Integer.class).single();
+        return Sequences.next(db, "requirement", project);
     }
 
     public void insert(UUID project, int seq, Requirement r) {

@@ -46,6 +46,12 @@ public class BundleStore {
             .map(b -> new Summary(b.id(), b.framework(), b.createdAt(), b.fileCount(), b.automatedCaseCodes(), b.warnings())).toList();
     }
 
+    /** The frameworks this project has automation projects for, without reading their files. */
+    public List<Framework> frameworks(UUID project) {
+        return db.sql("SELECT DISTINCT framework FROM automation_bundle WHERE project_id = ? ORDER BY framework").param(project)
+            .query((rs, n) -> Framework.valueOf(rs.getString("framework"))).list();
+    }
+
     public Bundle owned(UUID id, UUID owner) {
         return db.sql("SELECT b.* FROM automation_bundle b JOIN project p ON p.id = b.project_id WHERE b.id = ? AND p.owner_id = ?").params(id, owner)
             .query(this::row).optional().orElseThrow(() -> new NotFoundException("This automation project does not exist or is not yours."));
