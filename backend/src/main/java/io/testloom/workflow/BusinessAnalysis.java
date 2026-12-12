@@ -12,7 +12,9 @@ public record BusinessAnalysis(String summary, List<Module> modules, List<String
     public record Module(String id, String name, String description, List<Feature> features) {
     }
 
-    public record Feature(String id, String name, String description, Priority priority, List<Functionality> functionalities) {
+    /** priority is the feature's risk level, likelihood x impact (CTFL 5.2.1), worked out in code by WorkflowRules.normalize. */
+    public record Feature(String id, String name, String description, Priority likelihood, Priority impact, Priority priority,
+                          List<Functionality> functionalities) {
     }
 
     public record Functionality(String id, String name, String description, String actor, String sourceRef, List<String> businessRules) {

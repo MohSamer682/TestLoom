@@ -14,7 +14,7 @@ class TestPlanTest {
     private static final ProjectInfo PROJECT = new ProjectInfo("Leave", "Leave requests", "Staging at staging.example.com");
 
     private static RequirementRef req(String code, RequirementType type, QualityCharacteristic qc, Priority risk, ReviewStatus status) {
-        return new RequirementRef(code, "Title " + code, type, qc, "Requests", risk, status);
+        return new RequirementRef(code, "Title " + code, type, qc, "Requests", risk, risk, risk, status);
     }
 
     private TestPlan plan() {
@@ -51,13 +51,25 @@ class TestPlanTest {
     @Test
     void rendersEveryIstqbSection() {
         String md = plan().toMarkdown();
-        for (String h : List.of("## 1. Context", "## 2. Test basis", "## 3. Scope", "## 4. Test objectives", "## 5. Risk register",
-                "## 6. Test approach", "## 7. Entry criteria", "## 8. Exit criteria", "## 9. Test deliverables", "## 10. Environment and test data")) {
+        for (String h : List.of("## 1. Context", "## 2. Test basis", "## 3. Scope", "## 4. Test objectives", "## 5. Assumptions and constraints",
+                "## 6. Stakeholders", "## 7. Communication", "## 8. Risk register", "## 9. Test approach", "## 10. Entry criteria",
+                "## 11. Exit criteria", "## 12. Suspension and resumption criteria", "## 13. Test deliverables",
+                "## 14. Environment and test data", "## 15. Budget and schedule")) {
             assertTrue(md.contains(h), h);
         }
         assertTrue(md.contains("Boundary value analysis (3-value): REQ-001"));
         assertTrue(md.contains("Requirement coverage of at least 100%"));
         assertTrue(md.contains("No open high-severity review findings."));
         assertFalse(md.contains("Non functional"));
+        assertTrue(md.contains("| REQ-002 | Title REQ-002 | High | High | High |"));
+        assertTrue(md.contains("**Prioritization:** Risk-based"));
+    }
+
+    @Test
+    void namesProjectRisksFromTheProjectState() {
+        TestPlan p = plan();
+        assertTrue(p.projectRisks().stream().anyMatch(r -> r.startsWith("Drafts written by the AI model")));
+        assertFalse(p.projectRisks().stream().anyMatch(r -> r.startsWith("No test environment")));
+        assertTrue(p.testDataRequirements().stream().anyMatch(r -> r.startsWith("Boundary value tests")));
     }
 }

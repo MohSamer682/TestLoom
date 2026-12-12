@@ -7,7 +7,7 @@ export type QualityCharacteristic =
   | 'RELIABILITY' | 'SECURITY' | 'MAINTAINABILITY' | 'PORTABILITY'
 export type Priority = 'HIGH' | 'MEDIUM' | 'LOW'
 export type ReviewStatus = 'NEEDS_REVIEW' | 'APPROVED' | 'REJECTED'
-export type FindingCategory = 'AMBIGUITY' | 'CONTRADICTION' | 'OMISSION' | 'UNTESTABLE' | 'INCONSISTENCY'
+export type FindingCategory = 'AMBIGUITY' | 'CONTRADICTION' | 'OMISSION' | 'INACCURACY' | 'DUPLICATION' | 'UNTESTABLE' | 'INCONSISTENCY'
 export type Technique =
   | 'EQUIVALENCE_PARTITIONING' | 'BVA_2_VALUE' | 'BVA_3_VALUE' | 'DECISION_TABLE'
   | 'STATE_TRANSITION' | 'ACCEPTANCE_CRITERIA' | 'CHECKLIST_BASED' | 'ERROR_GUESSING' | 'EXPLORATORY'
@@ -102,13 +102,18 @@ export interface Bundle extends BundleSummary {
 export interface ExitCriteria {
   minRequirementCoveragePct: number; minItemCoveragePct: number; allHighRiskCovered: boolean
   maxOpenHighFindings: number; allHighPriorityExecuted: boolean; maxFailedHighPriority: number
+  allTestsExecuted: boolean; maxFailedTests: number
 }
 export interface TestPlan {
   project: { name: string; description: string; sutNotes: string }
   testBasis: string[]; inScope: string[]; outOfScope: string[]; objectives: string[]
-  riskRegister: { code: string; title: string; risk: Priority; mitigation: string }[]
+  assumptions: string[]; stakeholders: { role: string; responsibility: string }[]; communication: string[]
+  riskRegister: { code: string; title: string; likelihood: Priority; impact: Priority; risk: Priority; mitigation: string }[]
+  projectRisks: string[]
   levels: TestLevel[]; types: TestType[]; techniques: Partial<Record<Technique, string[]>>
-  entryCriteria: string[]; exitCriteria: ExitCriteria; deliverables: string[]; automationApproach: string
+  prioritization: string; independence: string; metrics: string[]
+  entryCriteria: string[]; exitCriteria: ExitCriteria; suspensionCriteria: string[]; resumptionCriteria: string[]
+  deliverables: string[]; automationApproach: string; testDataRequirements: string[]; budgetAndSchedule: string
 }
 export interface PlanView { plan: TestPlan; markdown: string }
 
@@ -131,13 +136,18 @@ export interface WorkflowComment {
 export interface Functionality {
   id: string; name: string; description: string; actor: string; sourceRef: string; businessRules: string[]
 }
-export interface AnalysisFeature { id: string; name: string; description: string; priority: Priority; functionalities: Functionality[] }
+export interface AnalysisFeature {
+  id: string; name: string; description: string
+  /** Missing on drafts made before risk was split into likelihood and impact. */
+  likelihood?: Priority | null; impact?: Priority | null
+  priority: Priority; functionalities: Functionality[]
+}
 export interface AnalysisModule { id: string; name: string; description: string; features: AnalysisFeature[] }
 export interface BusinessAnalysis { summary: string; modules: AnalysisModule[]; openQuestions: string[] }
 
 export type PlanCaseType = 'POSITIVE' | 'NEGATIVE' | 'BOUNDARY' | 'EDGE'
 export interface PlanCase {
-  id: string; title: string; functionalityIds: string[]; type: PlanCaseType; priority: Priority
+  id: string; title: string; functionalityIds: string[]; type: PlanCaseType; technique?: Technique | null; priority: Priority
   preconditions: string; testData: string; steps: { action: string; expected: string }[]
 }
 export interface PlanSuite { id: string; featureId: string; name: string; description: string; cases: PlanCase[] }

@@ -149,19 +149,19 @@ function businessAnalysis() {
     summary: 'A leave system where employees request days off and managers decide on the requests.',
     modules: [
       { id: 'new', name: 'Leave requests', description: 'Everything an employee does to ask for leave.', features: [
-        { id: 'new', name: 'Submit leave', description: 'An employee asks for days off.', priority: 'HIGH', functionalities: [
+        { id: 'new', name: 'Submit leave', description: 'An employee asks for days off.', likelihood: 'MEDIUM', impact: 'HIGH', functionalities: [
           fn('new', 'Submit a leave request', 'The employee submits a request for a number of working days; it is saved as Pending.', '3.1', ['A request is for 1 to 20 working days']),
           fn('new', 'Refuse an out-of-range request', 'The system refuses a request for fewer than 1 or more than 20 working days and says why.', '3.1', ['1 to 20 working days']),
         ] },
       ] },
       { id: 'new', name: 'Approvals', description: 'Managers deciding on pending requests.', features: [
-        { id: 'new', name: 'Decide on a request', description: 'A manager approves or rejects a pending request.', priority: 'HIGH', functionalities: [
+        { id: 'new', name: 'Decide on a request', description: 'A manager approves or rejects a pending request.', likelihood: 'HIGH', impact: 'HIGH', functionalities: [
           fn('new', 'Approve or reject a pending request', 'The manager approves or rejects a pending request and the employee sees the decision.', '3.2', [], 'Manager'),
           fn('new', 'Refuse a second decision', 'A request that was already decided cannot be decided again.', '3.2', ['Only pending requests can be decided'], 'Manager'),
         ] },
       ] },
       { id: 'new', name: 'Reporting', description: 'Seeing requests at a glance.', features: [
-        { id: 'new', name: 'Request list', description: 'Lists requests for managers.', priority: 'LOW', functionalities: [
+        { id: 'new', name: 'Request list', description: 'Lists requests for managers.', likelihood: 'LOW', impact: 'MEDIUM', functionalities: [
           fn('new', 'Load the request list', 'The list of requests loads within 2 seconds for 500 requests.', '4.1', ['2 seconds for 500 requests'], 'Manager'),
         ] },
       ] },
@@ -209,10 +209,11 @@ function planHeader() {
 }
 
 function casesFor(f, priority) {
-  const cases = [{ id: 'new', title: f.name, functionalityIds: [f.id], type: 'POSITIVE', priority, preconditions: `Signed in as ${f.actor || 'a user'}`,
+  const cases = [{ id: 'new', title: f.name, functionalityIds: [f.id], type: 'POSITIVE', technique: 'EQUIVALENCE_PARTITIONING', priority, preconditions: `Signed in as ${f.actor || 'a user'}`,
     testData: f.businessRules[0] ?? '', steps: [{ action: `Do: ${f.name.toLowerCase()}`, expected: f.description }] }]
   for (const rule of f.businessRules) {
-    cases.push({ id: 'new', title: `${f.name}: break the rule "${rule}"`, functionalityIds: [f.id], type: /\d/.test(rule) ? 'BOUNDARY' : 'NEGATIVE', priority,
+    cases.push({ id: 'new', title: `${f.name}: break the rule "${rule}"`, functionalityIds: [f.id], type: /\d/.test(rule) ? 'BOUNDARY' : 'NEGATIVE',
+      technique: /\d/.test(rule) ? 'BVA_2_VALUE' : 'EQUIVALENCE_PARTITIONING', priority,
       preconditions: `Signed in as ${f.actor || 'a user'}`, testData: `Values just outside: ${rule}`,
       steps: [{ action: 'Try it with values just outside the rule', expected: 'The system refuses it and says which rule was broken' }] })
   }

@@ -1,6 +1,6 @@
 # How TestLoom applies ISTQB
 
-TestLoom follows ISTQB CTFL v4.0 (Foundation) and CTAL-TAE v2.0 (Test Automation Engineering).
+TestLoom follows ISTQB CTFL v4.0 (Foundation) and CTAL-TAE v2.0 (Test Automation Engineering). The test plan and test case layout also follow ISO/IEC/IEEE 29119-3 (test documentation).
 
 The model drafts requirements, test cases and scripts. It never decides whether they are correct. The rules below live in plain Java under `backend/src/main/java/io/testloom/core`. A draft that breaks one is sent back to the model once with the errors listed, and the run fails if the second reply still breaks it. Every number in the app is counted in code: coverage, risk, suitability, and exit criteria.
 
@@ -9,12 +9,12 @@ The model drafts requirements, test cases and scripts. It never decides whether 
 | Area | Syllabus | Rule | Code |
 |---|---|---|---|
 | Test basis | CTFL 1.4.3 | Every requirement keeps a `sourceRef` to its document, and the plan lists every document used. | `TestPlan` |
-| Review | CTFL 3.2 | Findings are ambiguity, contradiction, omission, untestable or inconsistency. Open high-severity findings block exit. | `FindingCategory`, `ExitCriteria` |
-| Equivalence partitioning | CTFL 4.2.1 | At least two partitions, at least one of them valid. | `TechniqueRules` |
+| Review | CTFL 3.1.3, 3.2 | Findings use the requirement defect types of 3.1.3: ambiguity, contradiction, omission, inaccuracy, duplication, plus untestable and inconsistency. Open high-severity findings block exit. | `FindingCategory`, `ExitCriteria` |
+| Equivalence partitioning | CTFL 4.2.1 | At least two partitions, at least one of them valid. Partitions don't overlap, and with several inputs the model aims for Each Choice coverage. | `TechniqueRules`, `Prompts` |
 | Invalid partitions | CTFL 4.2.1 | One invalid partition per test, so one failure can't hide another. | `TestCaseRules` |
 | Boundary value analysis | CTFL 4.2.2 | At least two values (2-value) or three (3-value) per boundary. | `TechniqueRules` |
 | Decision tables | CTFL 4.2.3 | At least two rules. Coverage counts rules. | `TechniqueRules` |
-| State transitions | CTFL 4.2.4 | Coverage of all states, valid transitions (0-switch) and all transitions. | `TechniqueRules` |
+| State transitions | CTFL 4.2.4 | Coverage of all states, valid transitions (0-switch) and all transitions. One invalid transition per test, so one failure can't hide another. | `TechniqueRules`, `TestCaseRules` |
 | Experience-based | CTFL 4.4 | Error guessing, checklists, and exploratory charters. Charters always stay manual. | `TechniqueRules`, `AutomationSuitability` |
 | Acceptance criteria | CTFL 4.5 | A requirement with acceptance criteria always gets an acceptance-criteria condition with one coverage item per criterion, and the suite gets the Acceptance level. User stories keep their criteria word for word. | `DesignStage`, `TestWriter` |
 | Test cases | CTFL 4.1 | Each test traces to a requirement, names only coverage items that exist, and has an expected result on every step. Positive tests cover no invalid items; negative tests cover at least one. | `TestCaseRules` |
@@ -26,9 +26,19 @@ The model drafts requirements, test cases and scripts. It never decides whether 
 |---|---|---|---|
 | Risk | CTFL 5.2.1 | Risk = likelihood × impact, each LOW 1, MEDIUM 2, HIGH 3. A score of 6 or more is high, 3 or 4 medium. Test priority follows risk. | `RiskLevel` |
 | Levels and types | CTFL 2.2 | System and Acceptance levels; functional, non-functional, black-box and regression types, all taken from the basis. | `TestPlan` |
-| Test plan | CTFL 5.1.1 | Context, basis, scope, objectives, risk register, approach, entry and exit criteria, deliverables, environment. Rebuilt on every request. | `TestPlan` |
-| Exit criteria | CTFL 5.1.3 | Defaults: 100% requirement coverage, 90% item coverage, every high-risk requirement tested, no open high findings, every high-priority test run and none failed. | `ExitCriteria` |
-| Completion report | CTFL 5.3.2 | Results (passed, failed, blocked, not run), coverage per technique, each exit criterion met or not, and every residual risk by name. | `TestCompletionReport` |
+| Test plan | CTFL 5.1.1, ISO 29119-3 | Context, basis, scope, objectives, assumptions and constraints, stakeholders, communication, risk register (product risks with likelihood and impact, plus project risks), approach (levels, types, techniques, risk-based prioritization, independence, metrics, automation), entry and exit criteria, suspension and resumption criteria, deliverables, environment and test data, budget and schedule. Rebuilt on every request. | `TestPlan` |
+| Test case prioritization | CTFL 5.1.5 | Risk-based: a test takes the highest risk level of the requirements it covers. | `TestWriter`, `TestPlan` |
+| Exit criteria | CTFL 5.1.3 | Defaults: 100% requirement coverage, 90% item coverage, every high-risk requirement tested, no open high findings, every planned test executed and none failed. A blocked test counts as not executed. | `ExitCriteria` |
+| Completion report | CTFL 5.3.2 | Results (passed, failed, blocked, not run), coverage per technique, each exit criterion met or not, and residual risks per requirement, highest risk first: no test, failed, blocked or not run. | `TestCompletionReport` |
+
+## Business analyst and test manager flow
+
+| Area | Syllabus | Rule | Code |
+|---|---|---|---|
+| Feature risk | CTFL 5.2.1 | The model gives each feature a likelihood and an impact; the server works out its priority as likelihood × impact. | `WorkflowRules` |
+| Open questions | CTFL 3.1.3 | Gaps and defects in the document go into open questions instead of invented behaviour. | `WorkflowPrompts` |
+| Plan header | CTFL 5.1.1, 5.1.3 | The approach names levels, types, techniques and risk-based ordering. Each exit criterion must be measurable (a number, a percentage, or all, every, no). | `WorkflowRules` |
+| Test cases | CTFL 4.2, ISO 29119-3 | Each case names its technique. Boundary cases use boundary value analysis and give the exact values. A functionality with business rules needs at least one negative or boundary case. | `WorkflowRules` |
 
 ## Test automation
 

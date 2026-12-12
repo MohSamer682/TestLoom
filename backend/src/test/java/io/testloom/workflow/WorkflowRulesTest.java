@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.testloom.core.model.Priority;
 import io.testloom.workflow.TestSuitePlan.Suite;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class WorkflowRulesTest {
             {"modules":[{"name":"Leave","features":[{"name":"Submit","functionalities":[]},
               {"name":"Decide","priority":"LOW","functionalities":[{"name":"Approve","description":"x"}]}]}]}""";
         List<String> errors = WorkflowRules.validate(json.readValue(bad, BusinessAnalysis.class));
-        assertTrue(errors.contains("modules[0].features[0].priority must be HIGH, MEDIUM or LOW."), errors.toString());
+        assertTrue(errors.contains("modules[0].features[0] needs likelihood and impact (HIGH, MEDIUM or LOW): its risk level is likelihood x impact."), errors.toString());
         assertTrue(errors.contains("modules[0].features[0] needs at least one functionality."), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.startsWith("modules[0].features[1].functionalities[0].sourceRef")), errors.toString());
     }
@@ -70,7 +71,7 @@ class WorkflowRulesTest {
         BusinessAnalysis a = analysis();
         List<Suite> suites = json.readValue(Fixtures.suites("FEAT-1", Fixtures.testCase("Submit", "POSITIVE", "FN-1")),
             PlanTestsStage.SuitesReply.class).suites();
-        TestSuitePlan plan = WorkflowRules.normalize(new TestSuitePlan("o", "s", "a", List.of("e"), List.of("x"), suites));
+        TestSuitePlan plan = WorkflowRules.normalize(new TestSuitePlan("o", "s", "a", List.of("e"), List.of("All cases pass"), suites));
         assertEquals(new WorkflowRules.Coverage(3, 1, List.of("FN-2", "FN-3")), WorkflowRules.coverage(plan, a));
         assertEquals("TS-1", plan.suites().get(0).id());
         assertEquals("TC-1", plan.cases().get(0).id());
@@ -81,5 +82,36 @@ class WorkflowRulesTest {
         var errors = ReviseStage.resolutionErrors(List.of(new ReviseStage.Resolution("C1", "Done"), new ReviseStage.Resolution("C9", "x")),
             new java.util.LinkedHashSet<>(List.of("C1", "C2")));
         assertEquals(List.of("resolutions has comment C9, which is not one of C1, C2.", "Comment C2 has no resolution."), errors);
+    }
+
+    @Test
+    void featurePriorityIsLikelihoodTimesImpact() throws Exception {
+        BusinessAnalysis a = analysis();
+        assertEquals(List.of(Priority.HIGH, Priority.MEDIUM), a.features().stream().map(BusinessAnalysis.Feature::priority).toList());
+    }
+
+    @Test
+    void aRuleNeedsACaseThatBreaksIt() throws Exception {
+        BusinessAnalysis a = analysis();
+        var reply = json.readValue(Fixtures.suites("FEAT-1", Fixtures.testCase("Submit", "POSITIVE", "FN-1", "FN-2")), PlanTestsStage.SuitesReply.class);
+        List<String> errors = WorkflowRules.validateSuites(reply.suites(), a, a.modules().get(0).features());
+        assertEquals(List.of("Functionality FN-2 (Refuse an out-of-range request) has business rules but only positive cases: add a NEGATIVE "
+            + "or BOUNDARY case that breaks a rule (invalid partition or boundary, CTFL 4.2)."), errors);
+    }
+
+    @Test
+    void boundaryCasesUseBoundaryValueAnalysis() throws Exception {
+        BusinessAnalysis a = analysis();
+        String wrong = Fixtures.testCase("Submit 21 days", "BOUNDARY", "FN-2").replace("BVA_2_VALUE", "ERROR_GUESSING").replace("5 days", "");
+        var reply = json.readValue(Fixtures.suites("FEAT-1", Fixtures.testCase("Submit", "POSITIVE", "FN-1"), wrong), PlanTestsStage.SuitesReply.class);
+        List<String> errors = WorkflowRules.validateSuites(reply.suites(), a, a.modules().get(0).features());
+        assertTrue(errors.contains("suites[0].cases[1] is a BOUNDARY case, so its technique is BVA_2_VALUE or BVA_3_VALUE."), errors.toString());
+        assertTrue(errors.contains("suites[0].cases[1] is a BOUNDARY case: testData must give the exact boundary values."), errors.toString());
+    }
+
+    @Test
+    void exitCriteriaMustBeMeasurable() {
+        var errors = WorkflowRules.validate(new WorkflowRules.PlanHeader("o", "s", "a", List.of("e"), List.of("Quality is good", "No open HIGH defects", "95% of cases pass")));
+        assertEquals(List.of("exitCriteria[0] is not measurable: give a number or percentage, or say all, every or no (CTFL 5.1.3)."), errors);
     }
 }

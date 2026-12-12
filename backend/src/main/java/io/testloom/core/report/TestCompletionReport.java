@@ -6,13 +6,15 @@ import io.testloom.core.model.ExecutionStatus;
 import io.testloom.core.model.Priority;
 import io.testloom.core.plan.ExitCriteria;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Test completion report (ISTQB CTFL v4.0 section 5.3.2): execution results, exit criteria checked one by one,
- * and the residual risks left. Every number is counted from stored coverage links and recorded results.
+ * and the residual (unmitigated) risks left, per requirement. Every number is counted from stored coverage links and recorded results.
  */
 public record TestCompletionReport(
     Map<ExecutionStatus, Integer> execution,
@@ -32,8 +34,10 @@ public record TestCompletionReport(
         List<MatrixRow> highRisk = coverage.matrix().stream().filter(m -> m.priority() == Priority.HIGH).toList();
         long highCovered = highRisk.stream().filter(m -> !m.testCaseCodes().isEmpty()).count();
         List<CaseResult> highCases = results.stream().filter(r -> r.priority() == Priority.HIGH).toList();
-        long highRun = highCases.stream().filter(r -> r.status() != ExecutionStatus.NOT_RUN).count();
-        List<CaseResult> highFailed = highCases.stream().filter(r -> r.status() == ExecutionStatus.FAILED).toList();
+        long highRun = highCases.stream().filter(TestCompletionReport::executed).count();
+        long highFailed = highCases.stream().filter(r -> r.status() == ExecutionStatus.FAILED).count();
+        long run = results.stream().filter(TestCompletionReport::executed).count();
+        long failed = results.stream().filter(r -> r.status() == ExecutionStatus.FAILED).count();
 
         List<CriterionResult> criteria = new ArrayList<>();
         int reqPct = coverage.requirements().percent();
@@ -47,14 +51,48 @@ public record TestCompletionReport(
         if (c.allHighPriorityExecuted()) {
             criteria.add(new CriterionResult("High-priority tests executed", "all", highRun + " of " + highCases.size(), highRun == highCases.size()));
         }
-        criteria.add(new CriterionResult("Failed high-priority tests", "<= " + c.maxFailedHighPriority(), String.valueOf(highFailed.size()), highFailed.size() <= c.maxFailedHighPriority()));
+        criteria.add(new CriterionResult("Failed high-priority tests", "<= " + c.maxFailedHighPriority(), String.valueOf(highFailed), highFailed <= c.maxFailedHighPriority()));
+        if (c.allTestsExecuted()) {
+            criteria.add(new CriterionResult("Planned tests executed", "all", run + " of " + results.size(), run == results.size()));
+        }
+        criteria.add(new CriterionResult("Failed tests", "<= " + c.maxFailedTests(), String.valueOf(failed), failed <= c.maxFailedTests()));
 
+        return new TestCompletionReport(execution, criteria, residualRisks(coverage, results, openHighFindings),
+            criteria.stream().allMatch(CriterionResult::met), coverage);
+    }
+
+    /** Passed or failed. A blocked test could not be run, so it has not been executed (CTFL 5.3.1). */
+    private static boolean executed(CaseResult r) {
+        return r.status() == ExecutionStatus.PASSED || r.status() == ExecutionStatus.FAILED;
+    }
+
+    /**
+     * Unmitigated product risks (CTFL 5.3.2), highest risk first: requirements with no test, a failed test, or tests not yet
+     * executed, then what is still uncovered or open overall.
+     */
+    private static List<String> residualRisks(CoverageReport coverage, List<CaseResult> results, int openHighFindings) {
+        Map<String, ExecutionStatus> status = new HashMap<>();
+        results.forEach(r -> status.put(r.code(), r.status()));
         List<String> risks = new ArrayList<>();
-        highRisk.stream().filter(m -> m.testCaseCodes().isEmpty())
-            .forEach(m -> risks.add(m.code() + " " + m.title() + " is high risk and has no test."));
-        highFailed.forEach(r -> risks.add(r.code() + " (high priority) failed."));
-        results.stream().filter(r -> r.priority() == Priority.HIGH && r.status() == ExecutionStatus.BLOCKED)
-            .forEach(r -> risks.add(r.code() + " (high priority) is blocked."));
+        coverage.matrix().stream().sorted(Comparator.comparing(MatrixRow::priority)).forEach(m -> {
+            String who = m.code() + " " + m.title() + " (" + m.priority().name().toLowerCase() + " risk)";
+            if (m.testCaseCodes().isEmpty()) {
+                risks.add(who + " has no test.");
+                return;
+            }
+            List<String> failed = codes(m, status, ExecutionStatus.FAILED);
+            List<String> blocked = codes(m, status, ExecutionStatus.BLOCKED);
+            List<String> notRun = codes(m, status, ExecutionStatus.NOT_RUN);
+            if (!failed.isEmpty()) {
+                risks.add(who + ": " + String.join(", ", failed) + " failed.");
+            }
+            if (!blocked.isEmpty()) {
+                risks.add(who + ": " + String.join(", ", blocked) + (blocked.size() == 1 ? " is blocked." : " are blocked."));
+            }
+            if (!notRun.isEmpty()) {
+                risks.add(who + ": " + String.join(", ", notRun) + (notRun.size() == 1 ? " has not been run." : " have not been run."));
+            }
+        });
         int uncovered = coverage.items().total() - coverage.items().covered();
         if (uncovered > 0) {
             risks.add(uncovered + (uncovered == 1 ? " coverage item is" : " coverage items are") + " still uncovered.");
@@ -62,8 +100,11 @@ public record TestCompletionReport(
         if (openHighFindings > 0) {
             risks.add(openHighFindings + (openHighFindings == 1 ? " high-severity review finding is" : " high-severity review findings are") + " still open.");
         }
+        return risks;
+    }
 
-        return new TestCompletionReport(execution, criteria, risks, criteria.stream().allMatch(CriterionResult::met), coverage);
+    private static List<String> codes(MatrixRow m, Map<String, ExecutionStatus> status, ExecutionStatus wanted) {
+        return m.testCaseCodes().stream().filter(code -> status.get(code) == wanted).toList();
     }
 
     public String toMarkdown() {

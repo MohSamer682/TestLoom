@@ -217,10 +217,10 @@ class AnalystFlowTest extends PipelineTest {
 
         // No comment is needed to bring a stale plan up to date.
         String updated = """
-            {"document":{"objective":"o","scope":"s","approach":"a","entryCriteria":["e"],"exitCriteria":["x"],"suites":[
-              {"id":"TS-1","featureId":"FEAT-1","name":"Submit","description":"","cases":[%s]},
+            {"document":{"objective":"o","scope":"s","approach":"a","entryCriteria":["e"],"exitCriteria":["All HIGH cases pass"],"suites":[
+              {"id":"TS-1","featureId":"FEAT-1","name":"Submit","description":"","cases":[%s,%s]},
               {"id":"TS-2","featureId":"FEAT-2","name":"Decide","description":"","cases":[%s,%s]}]},"resolutions":[]}"""
-            .formatted(testCase("Submit", "POSITIVE", "FN-1", "FN-2"), testCase("Approve", "POSITIVE", "FN-3"), testCase("Reject", "NEGATIVE", "FN-4"));
+            .formatted(testCase("Submit", "POSITIVE", "FN-1", "FN-2"), testCase("Submit 21 days", "BOUNDARY", "FN-2"), testCase("Approve", "POSITIVE", "FN-3"), testCase("Reject", "NEGATIVE", "FN-4"));
         llm.reply(updated);
         JsonNode run = run("REVISE_TEST_PLAN", Map.of());
         assertEquals("Updated to match the analysis", run.get("stages").get(0).get("detail").asText(), run.toString());

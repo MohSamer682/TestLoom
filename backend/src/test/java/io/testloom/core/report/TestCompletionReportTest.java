@@ -39,13 +39,13 @@ class TestCompletionReportTest {
             List.of(new CaseResult("TC-001", Priority.HIGH, ExecutionStatus.FAILED)), 1, ExitCriteria.DEFAULT);
         assertFalse(r.exitCriteriaMet());
         assertEquals(List.of(
-            "REQ-002 Approve is high risk and has no test.",
-            "TC-001 (high priority) failed.",
+            "REQ-001 Submit (high risk): TC-001 failed.",
+            "REQ-002 Approve (high risk) has no test.",
             "1 coverage item is still uncovered.",
             "1 high-severity review finding is still open."), r.residualRisks());
         var failing = r.criteria().stream().filter(c -> !c.met()).map(CriterionResult::name).toList();
         assertEquals(List.of("Requirement coverage", "Coverage item coverage", "High-risk requirements covered",
-            "Open high-severity review findings", "Failed high-priority tests"), failing);
+            "Open high-severity review findings", "Failed high-priority tests", "Failed tests"), failing);
     }
 
     @Test
@@ -54,5 +54,24 @@ class TestCompletionReportTest {
         var r = TestCompletionReport.build(cov, List.of(new CaseResult("TC-001", Priority.HIGH, ExecutionStatus.NOT_RUN)), 0, ExitCriteria.DEFAULT);
         assertFalse(r.exitCriteriaMet());
         assertTrue(r.toMarkdown().contains("| High-priority tests executed | all | 0 of 1 | Not met |"));
+    }
+
+    @Test
+    void blockedTestsAreNotExecuted() {
+        var cov = coverage(List.of(new MatrixRow("REQ-001", "Submit", Priority.LOW, List.of("TC-001", "TC-002"))), new Ratio(2, 2));
+        var r = TestCompletionReport.build(cov, List.of(
+            new CaseResult("TC-001", Priority.LOW, ExecutionStatus.PASSED),
+            new CaseResult("TC-002", Priority.LOW, ExecutionStatus.BLOCKED)), 0, ExitCriteria.DEFAULT);
+        assertFalse(r.exitCriteriaMet());
+        assertTrue(r.toMarkdown().contains("| Planned tests executed | all | 1 of 2 | Not met |"));
+        assertEquals(List.of("REQ-001 Submit (low risk): TC-002 is blocked."), r.residualRisks());
+    }
+
+    @Test
+    void failedLowPriorityTestsBlockExitByDefault() {
+        var cov = coverage(List.of(new MatrixRow("REQ-001", "Submit", Priority.LOW, List.of("TC-001"))), new Ratio(1, 1));
+        var r = TestCompletionReport.build(cov, List.of(new CaseResult("TC-001", Priority.LOW, ExecutionStatus.FAILED)), 0, ExitCriteria.DEFAULT);
+        var failing = r.criteria().stream().filter(c -> !c.met()).map(CriterionResult::name).toList();
+        assertEquals(List.of("Failed tests"), failing);
     }
 }

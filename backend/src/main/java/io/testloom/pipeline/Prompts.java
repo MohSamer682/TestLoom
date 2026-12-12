@@ -18,7 +18,7 @@ final class Prompts {
           "qualityCharacteristic":"FUNCTIONAL_SUITABILITY|PERFORMANCE_EFFICIENCY|COMPATIBILITY|USABILITY|RELIABILITY|SECURITY|MAINTAINABILITY|PORTABILITY|null",
           "feature":"...","likelihood":"HIGH|MEDIUM|LOW","impact":"HIGH|MEDIUM|LOW","priorityRationale":"...",
           "sourceRef":"...","acceptanceCriteria":["..."]}],
-         "findings":[{"requirementRef":"R1|null","category":"AMBIGUITY|CONTRADICTION|OMISSION|UNTESTABLE|INCONSISTENCY",
+         "findings":[{"requirementRef":"R1|null","category":"AMBIGUITY|CONTRADICTION|OMISSION|INACCURACY|DUPLICATION|UNTESTABLE|INCONSISTENCY",
           "severity":"HIGH|MEDIUM|LOW","description":"...","suggestion":"..."}]}
 
         Rules:
@@ -30,12 +30,15 @@ final class Prompts {
           "US-14 Reset a forgotten password"). Each acceptance criterion or rule of the story becomes a requirement (split one that holds
           outcomes that can pass or fail separately). Its statement names the role, and acceptanceCriteria copies the criterion word for word,
           Given/When/Then included. A story with no acceptance criteria gets an OMISSION finding. Treat a plain feature description the same way.
-        - Product risk (section 5.2): likelihood is how likely a defect is (complexity, many rules or states, integrations, new or unclear behaviour);
+        - Product risk analysis (sections 5.2.1 and 5.2.3): likelihood is how likely a defect is (complexity, many rules or states, integrations, new or unclear behaviour);
           impact is the harm if it fails (money, legal or safety, data loss, many users, core business flow). priorityRationale names both reasons in one sentence.
         - sourceRef: the section number or heading, or a quote of up to 12 words, so a reader can find the statement in the basis.
         - acceptanceCriteria: copy those the document states. If it states none, write measurable criteria that follow only from the text, and end each with " (derived)".
-        - findings are defects in the basis: vague words without a measure ("fast", "user-friendly", "etc."), contradictions, missing error handling,
-          missing limits, undefined terms, statements no test can check. severity HIGH means a test cannot be designed until it is answered.
+        - findings are defects in the basis (section 3.1.3): AMBIGUITY for vague words without a measure ("fast", "user-friendly", "etc.") or
+          statements that read two ways; CONTRADICTION when two statements cannot both hold; OMISSION for missing error handling, limits,
+          roles or acceptance criteria; INACCURACY for a wrong value, unit, reference or example; DUPLICATION for the same rule stated twice
+          (with or without small differences); UNTESTABLE for a statement no test can check; INCONSISTENCY for terms, names or formats used
+          differently in different places. severity HIGH means a test cannot be designed until it is answered.
         - If the text holds no requirements (a cover page, a table of contents), reply {"requirements":[],"findings":[]}.
         """;
 
@@ -49,13 +52,14 @@ final class Prompts {
 
         Technique rules (the server rejects replies that break them):
         - EQUIVALENCE_PARTITIONING (4.2.1): items VALID_PARTITION / INVALID_PARTITION. At least 2 partitions, at least 1 valid. Cover every input or output
-          partition the requirement implies, including invalid ones (wrong type, empty, out of range).
-        - BVA_2_VALUE / BVA_3_VALUE (4.2.2): items BOUNDARY_VALUE only, for ordered partitions. 2-value: each boundary and its closest neighbour in the
-          adjacent partition (at least 2). 3-value: each boundary and both neighbours (at least 3). Put the exact value in testData.
+          partition the requirement implies, including invalid ones (wrong type, empty, out of range). Partitions of one input never overlap
+          and together hold every possible value. With several inputs, aim for Each Choice coverage: every partition of every input is used at least once.
+        - BVA_2_VALUE / BVA_3_VALUE (4.2.2): items BOUNDARY_VALUE only, for ordered partitions. Every boundary of every ordered partition counts,
+          the lower and the upper one. 2-value: each boundary and its closest neighbour in the adjacent partition (at least 2). 3-value: each boundary and both neighbours (at least 3). Put the exact value in testData.
         - DECISION_TABLE (4.2.3): items DECISION_RULE, one per feasible column (combination of conditions and its actions), at least 2. Use it when the
           outcome depends on combinations of conditions; remove infeasible combinations.
         - STATE_TRANSITION (4.2.4): items STATE, VALID_TRANSITION ("From --event[guard]/action--> To"), INVALID_TRANSITION. At least 1 valid transition.
-          Include invalid transitions the requirement forbids.
+          Include invalid transitions the requirement forbids. Valid transitions coverage (0-switch) is the target; all states coverage is weaker.
         - ACCEPTANCE_CRITERIA (4.5.2): items ACCEPTANCE_CRITERION, one per criterion of the requirement.
         - CHECKLIST_BASED (4.4.3): items CHECKLIST_ITEM, for non-functional and usability checks phrased as yes/no questions.
         - ERROR_GUESSING (4.4.1): items ERROR_GUESS, likely mistakes and failures (fault attacks) for this requirement.
@@ -84,11 +88,12 @@ final class Prompts {
         - Build each test from its condition and items: use their test data and expected results, and add no messages, values, screens or
           fields the requirement does not mention. preconditions name the user role of the feature or story and the data that must exist.
         - One test case covers items of one technique, and technique is that technique.
-        - Test each INVALID_PARTITION in its own test case: never two invalid partitions of the same condition in one test (fault masking, 4.2.1).
-          Valid partitions may be combined in one test.
+        - Test each INVALID_PARTITION in its own test case: never two invalid partitions of the same condition in one test (defect masking, 4.2.1).
+          Valid partitions may be combined in one test. Try each INVALID_TRANSITION in its own test case too (4.2.4).
         - POSITIVE tests cover only valid items. NEGATIVE tests cover at least one invalid partition or invalid transition when the items are partitions or transitions.
         - Every step has an expected result that a tester can check by looking (a message, a value, a state); never "works correctly".
         - preconditions describe the state and data needed before step 1; postconditions describe the state after the test.
+        - objective says in one sentence what the test shows (the condition it checks), so a reviewer can judge the test without running it.
         - automation describes the test, not your opinion of automating it: how often it would run in regression, how stable the feature is,
           whether a person must judge the result (usability, look and feel, exploration) and whether it repeats with many data sets.
         """;

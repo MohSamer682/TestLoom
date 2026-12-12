@@ -19,7 +19,9 @@ class TestCaseRulesTest {
         "CI-002", new ItemRef("TC0-001", CoverageItemKind.INVALID_PARTITION),
         "CI-003", new ItemRef("TC0-001", CoverageItemKind.INVALID_PARTITION),
         "CI-004", new ItemRef("TC0-002", CoverageItemKind.INVALID_PARTITION),
-        "CI-005", new ItemRef("TC0-003", CoverageItemKind.BOUNDARY_VALUE));
+        "CI-005", new ItemRef("TC0-003", CoverageItemKind.BOUNDARY_VALUE),
+        "CI-006", new ItemRef("TC0-004", CoverageItemKind.INVALID_TRANSITION),
+        "CI-007", new ItemRef("TC0-004", CoverageItemKind.INVALID_TRANSITION));
 
     private static final List<Step> STEPS = List.of(new Step("Enter 17 in Age", "17", "Error: must be 18 or over"));
 
@@ -75,5 +77,12 @@ class TestCaseRulesTest {
     void rejectsUnknownCoverageItems() {
         assertEquals(List.of("TC-001 names coverage item CI-999, which does not exist."),
             TestCaseRules.check(tc(Polarity.POSITIVE, List.of("REQ-001"), List.of("CI-001", "CI-999"), STEPS), ITEMS));
+    }
+
+    @Test
+    void triesOneInvalidTransitionPerTest() {
+        assertTrue(TestCaseRules.check(tc(Polarity.NEGATIVE, List.of("REQ-001"), List.of("CI-006"), STEPS), ITEMS).isEmpty());
+        assertEquals(List.of("TC-001 tries invalid transitions CI-006, CI-007 in one test; try one invalid transition per test so one failure cannot mask another (4.2.4)."),
+            TestCaseRules.check(tc(Polarity.NEGATIVE, List.of("REQ-001"), List.of("CI-006", "CI-007"), STEPS), ITEMS));
     }
 }

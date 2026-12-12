@@ -10,7 +10,8 @@ import java.util.TreeSet;
 
 /**
  * Checks a generated test case against ISTQB CTFL v4.0 test case rules: it traces to the test basis,
- * every step has an expected result, and invalid equivalence partitions are tested one at a time (4.2.1).
+ * every step has an expected result, and invalid partitions (4.2.1) and invalid transitions (4.2.4) are tested
+ * one at a time so that one failure cannot mask another.
  */
 public final class TestCaseRules {
 
@@ -42,6 +43,7 @@ public final class TestCaseRules {
         }
 
         Map<String, TreeSet<String>> invalidByCondition = new TreeMap<>();
+        TreeSet<String> invalidTransitions = new TreeSet<>();
         boolean coversInvalid = false;
         boolean coversValidOnly = false;
         for (String code : tc.coverageItemCodes()) {
@@ -63,6 +65,13 @@ public final class TestCaseRules {
             if (ref.kind() == CoverageItemKind.INVALID_PARTITION) {
                 invalidByCondition.computeIfAbsent(ref.conditionCode(), k -> new TreeSet<>()).add(code);
             }
+            if (ref.kind() == CoverageItemKind.INVALID_TRANSITION) {
+                invalidTransitions.add(code);
+            }
+        }
+        if (invalidTransitions.size() > 1) {
+            errors.add(tc.code() + " tries invalid transitions " + String.join(", ", invalidTransitions)
+                + " in one test; try one invalid transition per test so one failure cannot mask another (4.2.4).");
         }
         invalidByCondition.forEach((condition, codes) -> {
             if (codes.size() > 1) {

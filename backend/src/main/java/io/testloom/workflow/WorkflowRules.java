@@ -3,6 +3,9 @@ package io.testloom.workflow;
 import static io.testloom.core.text.Text.clean;
 import static io.testloom.core.text.Text.missing;
 
+import io.testloom.core.model.Priority;
+import io.testloom.core.model.Technique;
+import io.testloom.core.risk.RiskLevel;
 import io.testloom.workflow.BusinessAnalysis.Feature;
 import io.testloom.workflow.BusinessAnalysis.Functionality;
 import io.testloom.workflow.BusinessAnalysis.Module;
@@ -52,8 +55,8 @@ public final class WorkflowRules {
                 if (missing(feature.name()) || feature.name().length() > 120) {
                     errors.add(fat + ".name is required and at most 120 characters.");
                 }
-                if (feature.priority() == null) {
-                    errors.add(fat + ".priority must be HIGH, MEDIUM or LOW.");
+                if (feature.likelihood() == null || feature.impact() == null) {
+                    errors.add(fat + " needs likelihood and impact (HIGH, MEDIUM or LOW): its risk level is likelihood x impact.");
                 }
                 if (feature.functionalities() == null || feature.functionalities().isEmpty()) {
                     errors.add(fat + " needs at least one functionality.");
@@ -91,11 +94,16 @@ public final class WorkflowRules {
                     ns.add(new Functionality(fns.next(n.id()), clean(n.name()), clean(n.description()), clean(n.actor()), clean(n.sourceRef()),
                         lines(n.businessRules())));
                 }
-                fs.add(new Feature(features.next(f.id()), clean(f.name()), clean(f.description()), f.priority(), ns));
+                fs.add(new Feature(features.next(f.id()), clean(f.name()), clean(f.description()), f.likelihood(), f.impact(), risk(f), ns));
             }
             out.add(new Module(modules.next(m.id()), clean(m.name()), clean(m.description()), fs));
         }
         return new BusinessAnalysis(clean(a.summary()), out, lines(a.openQuestions()));
+    }
+
+    /** Risk level from likelihood and impact when both are given; an older draft without them keeps its priority. */
+    private static Priority risk(Feature f) {
+        return f.likelihood() != null && f.impact() != null ? RiskLevel.of(f.likelihood(), f.impact()) : f.priority();
     }
 
     public static Set<String> ids(BusinessAnalysis a) {
@@ -122,6 +130,12 @@ public final class WorkflowRules {
         }
         if (h.entryCriteria() == null || h.entryCriteria().isEmpty() || h.exitCriteria() == null || h.exitCriteria().isEmpty()) {
             errors.add("entryCriteria and exitCriteria each need at least one criterion.");
+            return errors;
+        }
+        for (int i = 0; i < h.exitCriteria().size(); i++) {
+            if (!measurable(h.exitCriteria().get(i))) {
+                errors.add("exitCriteria[" + i + "] is not measurable: give a number or percentage, or say all, every or no (CTFL 5.1.3).");
+            }
         }
         return errors;
     }
@@ -146,6 +160,7 @@ public final class WorkflowRules {
         scope.forEach(f -> inScope.put(f.id(), f));
         Set<String> withSuite = new HashSet<>();
         Set<String> covered = new HashSet<>();
+        Set<String> challenged = new HashSet<>();
         for (int s = 0; s < suites.size(); s++) {
             Suite suite = suites.get(s);
             String at = "suites[" + s + "]";
@@ -174,6 +189,17 @@ public final class WorkflowRules {
                 }
                 if (tc.type() == null || tc.priority() == null) {
                     errors.add(cat + " needs type (POSITIVE, NEGATIVE, BOUNDARY or EDGE) and priority (HIGH, MEDIUM or LOW).");
+                }
+                if (tc.technique() == null) {
+                    errors.add(cat + ".technique must name the ISTQB test technique the case was derived with.");
+                } else if (tc.type() == TestSuitePlan.CaseType.BOUNDARY && !BOUNDARY.contains(tc.technique())) {
+                    errors.add(cat + " is a BOUNDARY case, so its technique is BVA_2_VALUE or BVA_3_VALUE.");
+                }
+                if (tc.type() == TestSuitePlan.CaseType.BOUNDARY && missing(tc.testData())) {
+                    errors.add(cat + " is a BOUNDARY case: testData must give the exact boundary values.");
+                }
+                if (tc.type() != null && tc.type() != TestSuitePlan.CaseType.POSITIVE && tc.functionalityIds() != null) {
+                    challenged.addAll(tc.functionalityIds());
                 }
                 if (tc.functionalityIds() == null || tc.functionalityIds().isEmpty()) {
                     errors.add(cat + ".functionalityIds must name the functionalities this case checks.");
@@ -205,6 +231,9 @@ public final class WorkflowRules {
             for (Functionality n : f.functionalities()) {
                 if (!covered.contains(n.id())) {
                     errors.add("Functionality " + n.id() + " (" + n.name() + ") has no test case.");
+                } else if (n.businessRules() != null && !n.businessRules().isEmpty() && !challenged.contains(n.id())) {
+                    errors.add("Functionality " + n.id() + " (" + n.name() + ") has business rules but only positive cases: add a NEGATIVE "
+                        + "or BOUNDARY case that breaks a rule (invalid partition or boundary, CTFL 4.2).");
                 }
             }
         }
@@ -218,7 +247,7 @@ public final class WorkflowRules {
         for (Suite s : plan.suites()) {
             List<Case> cs = new ArrayList<>();
             for (Case c : s.cases()) {
-                cs.add(new Case(cases.next(c.id()), clean(c.title()), List.copyOf(new LinkedHashSet<>(c.functionalityIds())), c.type(), c.priority(),
+                cs.add(new Case(cases.next(c.id()), clean(c.title()), List.copyOf(new LinkedHashSet<>(c.functionalityIds())), c.type(), c.technique(), c.priority(),
                     clean(c.preconditions()), clean(c.testData()),
                     c.steps().stream().map(st -> new Step(clean(st.action()), clean(st.expected()))).toList()));
             }
@@ -250,6 +279,15 @@ public final class WorkflowRules {
     }
 
     // ---- helpers ----
+
+    private static final Set<Technique> BOUNDARY = Set.of(Technique.BVA_2_VALUE, Technique.BVA_3_VALUE);
+
+    private static final Pattern MEASURABLE = Pattern.compile("\\d|%|\\b(all|every|each|no|none|zero)\\b", Pattern.CASE_INSENSITIVE);
+
+    /** A criterion someone can check off: it holds a number or percentage, or a quantifier such as all, every or no. */
+    static boolean measurable(String criterion) {
+        return criterion != null && MEASURABLE.matcher(criterion).find();
+    }
 
     /** Hands out PREFIX-n ids: the first well-formed use of an id keeps it, the rest get the next unused number. */
     static final class Ids {

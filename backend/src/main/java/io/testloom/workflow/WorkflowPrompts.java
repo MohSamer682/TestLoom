@@ -8,13 +8,15 @@ final class WorkflowPrompts {
 
     private static final String ANALYSIS_SCHEMA = """
         {"summary":"...","modules":[{"id":"MOD-1","name":"...","description":"...",
-          "features":[{"id":"FEAT-1","name":"...","description":"...","priority":"HIGH|MEDIUM|LOW",
+          "features":[{"id":"FEAT-1","name":"...","description":"...","likelihood":"HIGH|MEDIUM|LOW","impact":"HIGH|MEDIUM|LOW",
             "functionalities":[{"id":"FN-1","name":"...","description":"...","actor":"...","sourceRef":"...","businessRules":["..."]}]}]}],
          "openQuestions":["..."]}
         """;
 
     private static final String PLAN_CASE_SCHEMA = """
-        {"id":"TC-1","title":"...","functionalityIds":["FN-1"],"type":"POSITIVE|NEGATIVE|BOUNDARY|EDGE","priority":"HIGH|MEDIUM|LOW",
+        {"id":"TC-1","title":"...","functionalityIds":["FN-1"],"type":"POSITIVE|NEGATIVE|BOUNDARY|EDGE",
+         "technique":"EQUIVALENCE_PARTITIONING|BVA_2_VALUE|BVA_3_VALUE|DECISION_TABLE|STATE_TRANSITION|ACCEPTANCE_CRITERIA|CHECKLIST_BASED|ERROR_GUESSING|EXPLORATORY",
+         "priority":"HIGH|MEDIUM|LOW",
          "preconditions":"...","testData":"...","steps":[{"action":"...","expected":"..."}]}
         """;
 
@@ -34,9 +36,12 @@ final class WorkflowPrompts {
         - A feature groups the functionalities that serve one user goal (for example "Password reset"). A module groups related
           features into a part of the product (for example "Account management"). Every module has at least one feature and
           every feature at least one functionality.
-        - priority of a feature is its business risk: HIGH when a failure costs money, breaks the law, loses data or blocks a
-          core flow; LOW for cosmetic or rarely used features.
+        - Product risk of a feature (ISTQB CTFL v4.0, 5.2.1): likelihood is how likely a defect is (complex rules or states,
+          integrations, new or unclear behaviour); impact is the harm if it fails (money, legal or safety, data loss, many users, a
+          core flow blocked). The server works out the feature's priority as likelihood x impact.
         - sourceRef: the section number or heading, or a quote of up to 12 words, so a reader can find it in the document.
+        - openQuestions are review findings on the document (static testing): ambiguities, contradictions, omissions, inaccuracies,
+          duplicated rules and statements no test can check. Say what is wrong and where.
         - businessRules lists the explicit rules, limits and calculations of a functionality, word for word where possible.
         - summary is two or three sentences on what the system is and who uses it.
         - Ids: when you are given an existing analysis, keep the ids of items you keep. Give new items the id "new".
@@ -52,9 +57,15 @@ final class WorkflowPrompts {
         Rules:
         - objective: what this round of testing must show, in one or two sentences, in terms of the modules and features.
         - scope: which modules and features are tested, and what is out of scope (only things the analysis mentions).
-        - approach: test levels and types, how high-priority features are tested first and more deeply, and how the open
+        - approach (ISTQB CTFL v4.0, 5.1.1): the test levels (system, acceptance) and test types (functional, non-functional),
+          the test techniques used, risk-based prioritization (high-risk features tested first and more deeply), and how the open
           questions of the analysis are handled.
-        - entryCriteria and exitCriteria: measurable statements (for example "every HIGH priority test case has passed").
+        - entryCriteria (5.1.3): what must be ready before testing starts, such as the approved analysis, the test environment
+          and the test data.
+        - exitCriteria (5.1.3): measurable statements the team can check off, each with a number, a percentage or all/every/no:
+          coverage (for example "every functionality has at least one test case"), results ("every HIGH priority test case has
+          passed", "no more than 2 failed MEDIUM cases") and defects ("no open defect of high severity"). The server rejects
+          a criterion without a measure.
         """;
 
     static final String PLAN_SUITES = """
@@ -69,7 +80,13 @@ final class WorkflowPrompts {
         - One suite per feature of the module, with featureId set to that feature's id.
         - functionalityIds lists the functionalities of that feature the case checks. Every functionality gets at least one
           POSITIVE case; add NEGATIVE cases for each rule it can break, BOUNDARY cases for each limit, and EDGE cases for
-          unusual but valid situations. HIGH priority features get the most cases.
+          unusual but valid situations. A functionality with businessRules needs at least one NEGATIVE or BOUNDARY case.
+          HIGH priority features get the most cases.
+        - technique is the ISTQB CTFL v4.0 technique the case comes from: EQUIVALENCE_PARTITIONING for valid and invalid
+          partitions (one invalid partition per NEGATIVE case, so one failure cannot mask another), BVA_2_VALUE or BVA_3_VALUE
+          for every BOUNDARY case (testData gives the exact value at or next to the limit), DECISION_TABLE for combinations of
+          rules, STATE_TRANSITION for status changes (one invalid transition per case), ACCEPTANCE_CRITERIA for stated
+          criteria, ERROR_GUESSING for EDGE cases built on likely mistakes, CHECKLIST_BASED for non-functional checks.
         - Every step has an action a tester performs and an expected result they can check by looking (a message, a value,
           a state); never "works correctly". Take values, limits and messages only from the analysis. When it gives no exact
           message, describe the observable outcome instead of inventing text.
@@ -89,7 +106,8 @@ final class WorkflowPrompts {
 
         Rules (the server rejects replies that break them):
         - document is the complete revised analysis, with the same rules as before: every module has a feature, every feature
-          a functionality, every functionality a description and a sourceRef, feature priority HIGH, MEDIUM or LOW.
+          a functionality, every functionality a description and a sourceRef, every feature a likelihood and an impact
+          (HIGH, MEDIUM or LOW). The server works out priority from them.
         - Keep the ids of items you keep; give new items the id "new".
         - resolutions has one entry for every comment, saying in one sentence what you changed. If a comment cannot be applied
           (it contradicts the requirements), leave the item as it is and say why.
@@ -108,7 +126,9 @@ final class WorkflowPrompts {
 
         Rules (the server rejects replies that break them):
         - document is the complete revised plan. Every feature of the analysis has a suite, every functionality at least one
-          case, each case traces only to functionalities of its suite's feature, and every step has an observable expected result.
+          case, each case traces only to functionalities of its suite's feature, names its technique, and every step has an
+          observable expected result. A functionality with businessRules keeps a NEGATIVE or BOUNDARY case, and exit criteria
+          stay measurable.
         - Keep the ids of suites and cases you keep; give new ones the id "new".
         - resolutions has one entry for every comment, saying in one sentence what you changed. If a comment cannot be applied,
           leave the plan as it is and say why.

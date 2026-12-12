@@ -1,6 +1,7 @@
 package io.testloom.workflow;
 
 import io.testloom.core.model.Priority;
+import io.testloom.core.model.Technique;
 import java.util.List;
 
 /**
@@ -17,8 +18,9 @@ public record TestSuitePlan(String objective, String scope, String approach, Lis
     public record Suite(String id, String featureId, String name, String description, List<Case> cases) {
     }
 
-    public record Case(String id, String title, List<String> functionalityIds, CaseType type, Priority priority, String preconditions,
-                       String testData, List<Step> steps) {
+    /** A test case with the parts ISO/IEC/IEEE 29119-3 asks for: id, objective (title), priority, traceability, technique, preconditions, inputs and expected results. */
+    public record Case(String id, String title, List<String> functionalityIds, CaseType type, Technique technique, Priority priority,
+                       String preconditions, String testData, List<Step> steps) {
     }
 
     public record Step(String action, String expected) {

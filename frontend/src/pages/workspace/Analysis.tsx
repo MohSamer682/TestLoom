@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { plural } from '../../lib/format'
+import { plural, priorityLabel } from '../../lib/format'
 import { useDocuments, useWorkflow } from '../../lib/queries'
 import type { ReactNode } from 'react'
 import type { AnalysisFeature, AnalysisModule, BusinessAnalysis, WorkflowDraft } from '../../types'
@@ -113,7 +113,12 @@ function FeatureRow({ feature, say }: { feature: AnalysisFeature; say: (target: 
     <li className="feature stack">
       <div className="spread">
         <h3><span className="code-id soft">{feature.id}</span> {feature.name}</h3>
-        <PriorityTag priority={feature.priority} />
+        <span>
+          {feature.likelihood && feature.impact && (
+            <span className="small soft">Likelihood {priorityLabel(feature.likelihood)}, impact {priorityLabel(feature.impact)} </span>
+          )}
+          <PriorityTag priority={feature.priority} />
+        </span>
       </div>
       {feature.description && <p className="soft">{feature.description}</p>}
       {say(feature.id, `feature ${feature.id}`)}

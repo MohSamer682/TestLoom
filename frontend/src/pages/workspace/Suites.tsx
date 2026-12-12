@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { plural, priorityLabel } from '../../lib/format'
+import { plural, priorityLabel, techniqueLabel } from '../../lib/format'
 import { useWorkflow } from '../../lib/queries'
 import type { BusinessAnalysis, PlanCase, PlanCaseType, PlanSuite, SuitePlan, WorkflowDraft } from '../../types'
 import { Chevron, Empty, ErrorNotice, Skeleton } from '../../components/ui'
@@ -176,6 +176,7 @@ function CaseRow({ testCase, comments, open, onToggle, say }: {
         <div className="row-body stack" id={bodyId}>
           <dl className="defs">
             <dt>Checks</dt><dd>{testCase.functionalityIds.join(', ')}</dd>
+            {testCase.technique && <><dt>Technique</dt><dd>{techniqueLabel(testCase.technique)}</dd></>}
             {testCase.preconditions && <><dt>Preconditions</dt><dd>{testCase.preconditions}</dd></>}
             {testCase.testData && <><dt>Test data</dt><dd>{testCase.testData}</dd></>}
           </dl>

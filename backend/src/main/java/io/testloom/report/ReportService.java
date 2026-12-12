@@ -68,6 +68,7 @@ public class ReportService {
     }
 
     private static TestPlan.RequirementRef ref(Requirement r) {
-        return new TestPlan.RequirementRef(r.code(), r.title(), r.type(), r.qualityCharacteristic(), r.feature(), r.priority(), r.status());
+        return new TestPlan.RequirementRef(r.code(), r.title(), r.type(), r.qualityCharacteristic(), r.feature(), r.likelihood(), r.impact(),
+            r.priority(), r.status());
     }
 }
