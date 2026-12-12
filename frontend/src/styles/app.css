@@ -608,3 +608,15 @@ kbd {
   .search-trigger { width: auto; padding: 0 var(--s3); }
 }
 @media (prefers-reduced-motion: reduce) { .menu, .tooltip, .cmdk { animation: none; } }
+
+/* Test report: one bar per result mix, and status colours on the summary figures */
+.result-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); min-width: 80px; }
+.result-bar i { display: block; height: 100%; }
+.result-bar .pass { background: var(--ok); }
+.result-bar .fail { background: var(--bad); }
+.result-bar .block { background: var(--gap); }
+.result-bar .none { background: var(--control-edge); }
+.stat-value.tone-ok { color: var(--ok); }
+.stat-value.tone-gap { color: var(--gap-ink); }
+.stat-value.tone-bad { color: var(--bad); }
+.stat dd { margin: 0; }

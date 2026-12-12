@@ -1,5 +1,5 @@
 import type {
-  CoverageItemKind, FindingCategory, Framework, Priority, Provider, QualityCharacteristic,
+  CoverageItemKind, DefectSeverity, DefectStatus, FindingCategory, Framework, Priority, Provider, QualityCharacteristic,
   Ratio, RequirementType, ReviewStatus, StageName, Technique, ExecutionStatus, TestLevel, TestType,
 } from '../types'
 
@@ -95,3 +95,20 @@ export const executionLabel = (status: ExecutionStatus): string =>
   ({ NOT_RUN: 'Not run', PASSED: 'Passed', FAILED: 'Failed', BLOCKED: 'Blocked' })[status]
 export const levelLabel = (level: TestLevel): string => sentence(level)
 export const testTypeLabel = (type: TestType): string => (type === 'BLACK_BOX' ? 'Black-box' : type === 'WHITE_BOX' ? 'White-box' : sentence(type).replace('Non functional', 'Non-functional'))
+
+const severities: Record<DefectSeverity, string> = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' }
+export const severityLabel = (s: DefectSeverity) => severities[s]
+const defectStatuses: Record<DefectStatus, string> = {
+  OPEN: 'Open', FIXED: 'Fixed, awaiting re-test', REOPENED: 'Reopened', DEFERRED: 'Deferred',
+  CLOSED: 'Closed', REJECTED: 'Rejected', DUPLICATE: 'Duplicate',
+}
+export const defectStatusLabel = (s: DefectStatus) => defectStatuses[s]
+
+/** 1500 -> "1.5 s", 95000 -> "1 min 35 s" */
+export function durationLabel(ms: number): string {
+  if (ms < 1000) return `${ms} ms`
+  const seconds = ms / 1000
+  if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`
+  const whole = Math.round(seconds)
+  return `${Math.floor(whole / 60)} min ${whole % 60} s`
+}

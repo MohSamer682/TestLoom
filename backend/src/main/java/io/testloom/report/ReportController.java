@@ -3,7 +3,12 @@ package io.testloom.report;
 import io.testloom.auth.CurrentUser;
 import io.testloom.core.coverage.CoverageReport;
 import io.testloom.core.plan.TestPlan;
+import io.testloom.core.report.ExecutionReport;
 import io.testloom.core.report.TestCompletionReport;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import io.testloom.project.ProjectStore;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +20,7 @@ public class ReportController {
     public record PlanView(TestPlan plan, String markdown) {
     }
 
-    public record CompletionView(TestCompletionReport report, String markdown) {
+    public record CompletionView(TestCompletionReport report, ExecutionReport execution, String markdown) {
     }
 
     private final ReportService reports;
@@ -44,7 +49,15 @@ public class ReportController {
     @GetMapping("/test-report")
     public CompletionView report(@PathVariable UUID id) {
         projects.requireOwned(id, user.id());
-        TestCompletionReport r = reports.completion(id);
-        return new CompletionView(r, r.toMarkdown());
+        var full = reports.full(id);
+        return new CompletionView(full.report(), full.execution(), full.markdown());
+    }
+
+    /** The same report as one self-contained HTML file, for sharing or printing to PDF. */
+    @GetMapping("/test-report.html")
+    public ResponseEntity<String> html(@PathVariable UUID id) {
+        projects.requireOwned(id, user.id());
+        return ResponseEntity.ok().contentType(new MediaType("text", "html", StandardCharsets.UTF_8))
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"test-report.html\"").body(reports.full(id).html());
     }
 }

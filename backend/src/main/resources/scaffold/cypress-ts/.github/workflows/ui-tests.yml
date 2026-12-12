@@ -16,8 +16,10 @@ jobs:
       - run: npx cypress run
         env:
           TEST_ENV: staging
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
-          path: cypress/screenshots
+          name: test-results
+          path: |
+            results
+            cypress/screenshots

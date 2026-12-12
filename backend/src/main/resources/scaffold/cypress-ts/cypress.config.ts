@@ -7,6 +7,9 @@ const env = process.env.TEST_ENV ?? 'dev'
 if (!configs[env]) throw new Error(`Unknown TEST_ENV "${env}". Use one of: ${Object.keys(configs).join(', ')}`)
 
 export default defineConfig({
+  // One JUnit XML file per spec in results/. Import them on the Report page of TestLoom to record the run.
+  reporter: 'junit',
+  reporterOptions: { mochaFile: 'results/junit-[hash].xml', testCaseSwitchClassnameAndName: false },
   e2e: {
     baseUrl: configs[env].baseUrl,
     defaultCommandTimeout: configs[env].defaultCommandTimeout,

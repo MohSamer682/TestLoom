@@ -11,6 +11,7 @@ import io.testloom.core.model.CoverageItemKind;
 import io.testloom.core.model.ExecutionStatus;
 import io.testloom.core.model.ReviewStatus;
 import io.testloom.core.model.Technique;
+import io.testloom.execution.ExecutionService;
 import io.testloom.project.ProjectStore;
 import io.testloom.testcase.TestCaseStore.Step;
 import io.testloom.testcase.TestCaseStore.Suite;
@@ -37,19 +38,21 @@ public class TestCaseController {
 
     public record Patch(@Size(max = 200) String title, @Size(max = 4000) String objective, @Size(max = 4000) String preconditions,
                         @Size(max = 4000) String postconditions, List<Step> steps, ReviewStatus status, ExecutionStatus executionStatus,
-                        @Size(max = 4000) String actualResult) {
+                        @Size(max = 4000) String actualResult, @Size(max = 80) String build, @Size(max = 80) String environment) {
     }
 
     private static final String EMPTIED = "The title and objective cannot be emptied.";
 
     private final TestCaseStore cases;
     private final TestDesignStore design;
+    private final ExecutionService executions;
     private final ProjectStore projects;
     private final CurrentUser user;
 
-    public TestCaseController(TestCaseStore cases, TestDesignStore design, ProjectStore projects, CurrentUser user) {
+    public TestCaseController(TestCaseStore cases, TestDesignStore design, ExecutionService executions, ProjectStore projects, CurrentUser user) {
         this.cases = cases;
         this.design = design;
+        this.executions = executions;
         this.projects = projects;
         this.user = user;
     }
@@ -108,6 +111,10 @@ public class TestCaseController {
             steps, t.priority(), t.polarity(), t.technique(), t.requirementCodes(), t.coverageItemCodes(), t.automationCandidate(), t.automationRationale(),
             p.status() != null ? p.status() : t.status(), exec, actual, executedAt);
         cases.update(updated);
+        // Every new result goes into the test log, so the report can show history and trends.
+        if (exec != ExecutionStatus.NOT_RUN && (exec != t.executionStatus() || !actual.equals(t.actualResult()) || p.build() != null)) {
+            executions.recordManual(cases.projectOf(t.id()), updated, p.build(), p.environment());
+        }
         return updated;
     }
 }

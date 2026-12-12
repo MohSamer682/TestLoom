@@ -30,6 +30,10 @@ The model drafts requirements, test cases and scripts. It never decides whether 
 | Test case prioritization | CTFL 5.1.5 | Risk-based: a test takes the highest risk level of the requirements it covers. | `TestWriter`, `TestPlan` |
 | Exit criteria | CTFL 5.1.3 | Defaults: 100% requirement coverage, 90% item coverage, every high-risk requirement tested, no open high findings, every planned test executed and none failed. A blocked test counts as not executed. | `ExitCriteria` |
 | Completion report | CTFL 5.3.2 | Results (passed, failed, blocked, not run), coverage per technique, each exit criterion met or not, and residual risks per requirement, highest risk first: no test, failed, blocked or not run. | `TestCompletionReport` |
+| Test log and metrics | CTFL 1.4.3, 5.3.1 | Every result, entered by hand or imported from CI, is kept with its build, environment, duration and retries. The report counts progress, pass rate, regressions, flaky tests, defects per executed test, defects closed and coverage from that log. Blocked tests do not count as executed. | `ExecutionReport` |
+| Test report | CTFL 5.3.2 | Readiness for the stakeholders (ready, ready with risks, not ready) with every reason, results per requirement and per risk, suite, level, technique and feature, failures with their defects, impediments, defects not fixed, the trend by build, metrics and lessons learned. Markdown, HTML and JSON. | `ExecutionReport`, `ReportDocument` |
+| Defect reports | CTFL 5.5 | Title, test case, severity, priority, status, steps, expected and actual result, build and environment. A defect logged from a failed test starts with that test's steps and results. Statuses: open, fixed, reopened, deferred, closed, rejected, duplicate. | `DefectController`, `DefectStatus` |
+| Confirmation testing | CTFL 2.2.3 | A fixed defect is confirmed only by a passing result of its test recorded after the fix; a new failure shows it failed again. A test that passed before and fails now is flagged as a regression. | `ExecutionReport` |
 
 ## Business analyst and test manager flow
 
@@ -51,7 +55,7 @@ The model drafts requirements, test cases and scripts. It never decides whether 
 
 ## Out of scope
 
-White-box techniques, because no source code goes in. Running the generated suites, because that belongs in the team's own CI.
+White-box techniques, because no source code goes in. Running the generated suites, because that belongs in the team's own CI; TestLoom imports the results (JUnit XML, testng-results.xml, Mochawesome or Allure JSON) and matches them to test cases by their TC code.
 
 ## Known gaps
 

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../api'
 import type {
-  Bundle, BundleSummary, CoverageReport, DocumentInfo, Finding, Project, ProviderKey,
+  Bundle, BundleSummary, CoverageReport, Defect, DocumentInfo, Finding, Project, ProviderKey,
   PlanView, ReportView, Requirement, TestCase, TestCondition, TestSuite, User, WorkflowView,
 } from '../types'
 
@@ -23,6 +23,7 @@ export const keys = {
   testPlan: (id: string) => ['project', id, 'data', 'test-plan'] as const,
   testReport: (id: string) => ['project', id, 'data', 'test-report'] as const,
   workflow: (id: string) => ['project', id, 'data', 'workflow'] as const,
+  defects: (id: string) => ['project', id, 'data', 'defects'] as const,
   bundle: (id: string) => ['bundle', id] as const,
   latestRun: (id: string) => ['project', id, 'latest-run'] as const,
 }
@@ -78,3 +79,4 @@ export const useBundle = (id: string | undefined) =>
 export const useTestPlan = (id: string) => useQuery({ queryKey: keys.testPlan(id), queryFn: () => api<PlanView>(`/projects/${id}/test-plan`) })
 export const useTestReport = (id: string) => useQuery({ queryKey: keys.testReport(id), queryFn: () => api<ReportView>(`/projects/${id}/test-report`) })
 export const useWorkflow = (id: string) => useQuery({ queryKey: keys.workflow(id), queryFn: () => api<WorkflowView>(`/projects/${id}/workflow`) })
+export const useDefects = (id: string) => useQuery({ queryKey: keys.defects(id), queryFn: () => api<Defect[]>(`/projects/${id}/defects`) })

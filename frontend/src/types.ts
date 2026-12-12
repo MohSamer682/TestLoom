@@ -122,7 +122,64 @@ export interface CompletionReport {
   execution: Record<ExecutionStatus, number>; criteria: CriterionResult[]; residualRisks: string[]
   exitCriteriaMet: boolean; coverage: CoverageReport
 }
-export interface ReportView { report: CompletionReport; markdown: string }
+
+// Test log, defects and the execution report (CTFL 5.3.1, 5.3.2, 5.5).
+
+export type ResultSource = 'MANUAL' | 'JUNIT_XML' | 'TESTNG_XML' | 'MOCHAWESOME_JSON' | 'ALLURE_JSON'
+export interface Execution {
+  id: string; testCaseCode: string; status: ExecutionStatus; actualResult: string; durationMs: number | null; attempts: number
+  flaky: boolean; build: string | null; environment: string | null; source: ResultSource; executedAt: string
+}
+export interface ImportSummary {
+  formats: ResultSource[]; tests: number; matched: number; results: Record<ExecutionStatus, number>
+  unmatched: string[]; rejected: string[]; flaky: string[]
+}
+
+export type DefectSeverity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'
+export type DefectStatus = 'OPEN' | 'FIXED' | 'REOPENED' | 'DEFERRED' | 'CLOSED' | 'REJECTED' | 'DUPLICATE'
+export interface Defect {
+  id: string; code: string; title: string; description: string; testCaseCode: string | null
+  severity: DefectSeverity; priority: Priority; status: DefectStatus; steps: string; expected: string; actual: string
+  build: string | null; environment: string | null; createdAt: string; updatedAt: string
+}
+export interface NewDefect {
+  title: string; severity: DefectSeverity; testCaseCode?: string; description?: string; priority?: Priority; build?: string; environment?: string
+}
+
+export type Verdict = 'READY' | 'READY_WITH_RISKS' | 'NOT_READY'
+export type RequirementVerdict = 'PASSED' | 'FAILED' | 'BLOCKED' | 'IN_PROGRESS' | 'NOT_RUN' | 'NOT_COVERED'
+export type Confirmation = 'CONFIRMED' | 'FAILED_AGAIN' | 'NOT_RETESTED'
+export interface ResultGroup { name: string; total: number; passed: number; failed: number; blocked: number; notRun: number; passRatePct: number | null }
+export interface DefectLine {
+  code: string; title: string; testCaseCode: string | null; severity: DefectSeverity; priority: Priority; status: DefectStatus
+  confirmation: Confirmation | null
+}
+export interface ExecutionReport {
+  summary: {
+    total: number; executed: number; passed: number; failed: number; blocked: number; notRun: number
+    executionRatePct: number | null; passRatePct: number | null; durationMs: number | null
+    unresolvedDefects: number; flakyTests: number; regressions: number
+    builds: string[]; environments: string[]; firstResult: string | null; lastResult: string | null
+  }
+  readiness: { verdict: Verdict; reasons: string[] }
+  defectChecks: CriterionResult[]
+  breakdowns: Record<string, ResultGroup[]>
+  requirements: {
+    code: string; title: string; feature: string; priority: Priority; verdict: RequirementVerdict
+    tests: number; passed: number; failed: number; blocked: number; notRun: number; defects: string[]
+  }[]
+  failures: { code: string; title: string; priority: Priority; suite: string; actualResult: string; defects: string[]; regression: boolean; needsTriage: boolean }[]
+  impediments: { code: string; title: string; priority: Priority; reason: string }[]
+  trend: { build: string; at: string; passed: number; failed: number; blocked: number; notRun: number; passRatePct: number | null }[]
+  flaky: { code: string; title: string; flips: number; passedOnRetry: boolean; recent: ExecutionStatus[] }[]
+  slowest: { code: string; title: string; durationMs: number }[]
+  defects: {
+    total: number; unresolvedBySeverity: Record<DefectSeverity, number>; byStatus: Record<DefectStatus, number>
+    notFixed: DefectLine[]; awaitingConfirmation: DefectLine[]
+  }
+  metrics: { group: string; name: string; value: string }[]
+}
+export interface ReportView { report: CompletionReport; execution: ExecutionReport; markdown: string }
 
 // Business analyst and test manager flow: drafts the tester comments on and approves, stage by stage.
 

@@ -82,6 +82,10 @@ public class TestCaseStore {
             .query(this::row).optional().orElseThrow(() -> new NotFoundException("This test case does not exist or is not yours."));
     }
 
+    public UUID projectOf(UUID testCase) {
+        return db.sql("SELECT project_id FROM test_case WHERE id = ?").param(testCase).query(UUID.class).single();
+    }
+
     public int nextSeq(UUID project) {
         return Sequences.next(db, "test_case", project);
     }
@@ -104,6 +108,12 @@ public class TestCaseStore {
             .params(t.title(), t.objective(), t.preconditions(), t.postconditions(), json.write(t.steps()), t.status().name(), t.executionStatus().name(),
                 t.actualResult(), t.executedAt() == null ? null : Timestamp.from(t.executedAt()), t.id())
             .update();
+    }
+
+    /** Sets the latest result of a test case without touching anything else, as an imported CI run does. */
+    public void recordResult(UUID project, String code, ExecutionStatus status, String actualResult, Instant executedAt) {
+        db.sql("UPDATE test_case SET execution_status = ?, actual_result = ?, executed_at = ? WHERE project_id = ? AND code = ?")
+            .params(status.name(), actualResult, Timestamp.from(executedAt), project, code).update();
     }
 
     public void approveAll(UUID project) {

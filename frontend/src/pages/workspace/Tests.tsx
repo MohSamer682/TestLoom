@@ -112,7 +112,7 @@ function CaseRow({ projectId, testCase, open, onToggle }: {
 }) {
   const [editing, setEditing] = useState(false)
   const patch = useProjectMutation(projectId,
-    (body: Partial<TestCase>) => api(`/test-cases/${testCase.id}`, { method: 'PATCH', json: body }), () => setEditing(false))
+    (body: Partial<TestCase> & { build?: string }) => api(`/test-cases/${testCase.id}`, { method: 'PATCH', json: body }), () => setEditing(false))
   const bodyId = `case-${testCase.id}`
 
   return (
@@ -265,17 +265,21 @@ function EditCase({ testCase, saving, error, onSave, onCancel }: {
 
 const executionStates: ExecutionStatus[] = ['NOT_RUN', 'PASSED', 'FAILED', 'BLOCKED']
 
-/** Records a test run result. The completion report counts these. */
+/** Records a test run result. Each one goes into the test log that the report reads. */
 function Execution({ testCase, saving, onSave }: {
-  testCase: TestCase; saving: boolean; onSave: (body: Partial<TestCase>) => void
+  testCase: TestCase; saving: boolean; onSave: (body: Partial<TestCase> & { build?: string }) => void
 }) {
   const [status, setStatus] = useState<ExecutionStatus>(testCase.executionStatus)
   const [actual, setActual] = useState(testCase.actualResult)
+  const [build, setBuild] = useState('')
   const id = testCase.id
   const needsActual = status === 'FAILED' && !actual.trim()
-  const changed = status !== testCase.executionStatus || actual !== testCase.actualResult
+  const changed = status !== testCase.executionStatus || actual !== testCase.actualResult || (status !== 'NOT_RUN' && build.trim() !== '')
   return (
-    <form className="sheet sheet-pad stack-tight" onSubmit={(e) => { e.preventDefault(); if (!needsActual) onSave({ executionStatus: status, actualResult: actual }) }}>
+    <form className="sheet sheet-pad stack-tight" onSubmit={(e) => {
+      e.preventDefault()
+      if (!needsActual) onSave({ executionStatus: status, actualResult: actual, ...(build.trim() ? { build: build.trim() } : {}) })
+    }}>
       <h3>Execution result</h3>
       {testCase.status === 'REJECTED'
         ? <p className="small soft">Rejected test cases are not executed.</p>
@@ -290,6 +294,9 @@ function Execution({ testCase, saving, onSave }: {
               <Field label="Actual result" htmlFor={`actual-${id}`} hint="Required for a failed test, so the defect report shows what happened."
                 error={needsActual ? 'Describe what actually happened.' : undefined}>
                 <textarea id={`actual-${id}`} className="textarea" style={{ minHeight: 60 }} value={actual} onChange={(e) => setActual(e.target.value)} />
+              </Field>
+              <Field label="Build or version" htmlFor={`build-${id}`} hint="Optional. Groups this result with others from the same build in the report.">
+                <input id={`build-${id}`} className="input" value={build} maxLength={80} onChange={(e) => setBuild(e.target.value)} />
               </Field>
             </div>
             {testCase.executedAt && <p className="small soft">Last recorded {new Date(testCase.executedAt).toLocaleString()}.</p>}
