@@ -1,6 +1,9 @@
 # TestLoom
 
-Test design from requirements, checked against ISTQB.
+[![CI](https://github.com/MohSamer682/TestLoom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MohSamer682/TestLoom/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**The model drafts the tests. Plain Java decides if they are any good.**
 
 Turning a requirements document into a proper test suite takes days. You review the spec, pull out the requirements, pick a technique for each one, write the cases, track coverage, and then write the plan and the report around all of it. AI models can draft most of that in minutes, but you can't trust their output: they skip boundaries, invent coverage, and miscount.
 
@@ -9,6 +12,16 @@ TestLoom splits the work. The model drafts, and code checks the draft. Every rul
 **Status:** in progress. The full flow runs end to end against the stand-in model in `tools/mock-llm.mjs`. It hasn't had a complete run against a real provider yet, so expect prompt tuning.
 
 ![Test cases screen](docs/screens/test-cases.png)
+
+## What a rejection looks like
+
+Say the model writes one login test with a bad email and a bad password in it. If the test fails, you can't tell which one caused it. ISTQB says to test invalid partitions one at a time, so TestLoom sends the draft back:
+
+```text
+TC-001 combines invalid partitions CI-002, CI-003 of TC0-001; test each invalid partition on its own so one failure cannot mask another.
+```
+
+That message comes from [`TestCaseRules`](backend/src/main/java/io/testloom/core/design/TestCaseRules.java), a plain Java class with no Spring and no model call.
 
 ## What you get
 
