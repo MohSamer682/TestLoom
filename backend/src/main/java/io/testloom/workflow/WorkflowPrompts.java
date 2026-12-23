@@ -15,7 +15,8 @@ final class WorkflowPrompts {
 
     private static final String PLAN_CASE_SCHEMA = """
         {"id":"TC-1","title":"...","functionalityIds":["FN-1"],"type":"POSITIVE|NEGATIVE|BOUNDARY|EDGE",
-         "testTypes":["SMOKE|REGRESSION|INTEGRATION|API|UI|END_TO_END|ACCEPTANCE|SECURITY|PERFORMANCE|USABILITY"],"edgeReason":"...",
+         "testTypes":["SMOKE|REGRESSION|INTEGRATION|API|UI|END_TO_END|ACCEPTANCE|SECURITY|PERFORMANCE|USABILITY"],
+         "level":"SYSTEM|COMPONENT_INTEGRATION|SYSTEM_INTEGRATION|ACCEPTANCE","edgeReason":"...",
          "technique":"EQUIVALENCE_PARTITIONING|BVA_2_VALUE|BVA_3_VALUE|DECISION_TABLE|STATE_TRANSITION|ACCEPTANCE_CRITERIA|CHECKLIST_BASED|ERROR_GUESSING|EXPLORATORY",
          "priority":"HIGH|MEDIUM|LOW",
          "preconditions":"...","testData":"...","steps":[{"action":"...","expected":"..."}]}
@@ -32,6 +33,10 @@ final class WorkflowPrompts {
           it "" for the other types. A plain invalid input is NEGATIVE and a value at a limit is BOUNDARY, not EDGE. When the
           analysis does not say what should happen, expect the safe outcome a tester can check (no duplicate record, no data
           lost, a readable error) and say so in the case.
+          ISTQB has no "edge case" term, so an EDGE case names the technique that finds it: ERROR_GUESSING for an anticipated
+          failure (double submit, two users at once, a service failing mid-action), BVA_2_VALUE or BVA_3_VALUE for an extreme
+          value at a limit the analysis states (the largest list, the longest text), STATE_TRANSITION for events in an unexpected
+          order (a session expiring halfway, going back after submitting).
         - testTypes lists every test run the case belongs to, one or more:
           SMOKE: the few checks that show the build is worth testing. REGRESSION: repeated after every change; core flows and
           HIGH priority rules, at least one case in each suite. INTEGRATION: data or events pass between features, modules or
@@ -39,6 +44,13 @@ final class WorkflowPrompts {
           END_TO_END: a whole user journey across features. ACCEPTANCE: shows the business that a stated need is met.
           SECURITY: access rights, sessions, private data or misuse. PERFORMANCE: response time, load or volume.
           USABILITY: how clear and accessible the screen is.
+          These are run labels, not ISTQB terms. ISTQB (CTFL v4.0, 2.2) separates test levels from test types: INTEGRATION and
+          ACCEPTANCE are levels, REGRESSION is a change-related type, SECURITY, PERFORMANCE and USABILITY are non-functional
+          testing of an ISO/IEC 25010 quality characteristic, and SMOKE, API, UI and END_TO_END say how a case is run.
+        - level is the case's ISTQB test level: ACCEPTANCE when testTypes has ACCEPTANCE; COMPONENT_INTEGRATION when it is
+          labelled INTEGRATION and checks a handover between this system's own modules or features; SYSTEM_INTEGRATION when it is
+          labelled INTEGRATION and checks an exchange with an external system or service; SYSTEM for everything else, END_TO_END
+          journeys included. The server works out the ISTQB test types (functional, non-functional, black-box, regression) itself.
           Choose by what the case really does; do not add a type to fill a list. An API case names the call by its purpose and
           the response to check; give a path, method or status code only when the analysis states it.
         - Where a feature takes data from or hands data to another feature, write an INTEGRATION case for it. Only INTEGRATION and
@@ -82,9 +94,12 @@ final class WorkflowPrompts {
         Rules:
         - objective: what this round of testing must show, in one or two sentences, in terms of the modules and features.
         - scope: which modules and features are tested, and what is out of scope (only things the analysis mentions).
-        - approach (ISTQB CTFL v4.0, 5.1.1): the test levels and the test types that apply to this system (such as smoke,
-          regression, integration, API, UI, end-to-end, security, performance) and what each is used for, the test techniques used, edge cases, risk-based prioritization (high-risk features tested first and more deeply), and how the open
-          questions of the analysis are handled.
+        - approach (ISTQB CTFL v4.0, 5.1.1): name the test levels (2.2.1: component integration, system, system integration,
+          acceptance) and the test types (2.2.2 and 2.2.3: functional, non-functional with the quality characteristics that matter,
+          black-box, confirmation and regression) as separate lists, then the runs the team groups cases into (smoke, regression,
+          API, UI, end-to-end) and what each is for, the test techniques used, how edge cases are found (error guessing, extreme
+          boundary values, unexpected state changes), risk-based prioritization (high-risk features tested first and more
+          deeply), and how the open questions of the analysis are handled.
         - entryCriteria (5.1.3): what must be ready before testing starts, such as the approved analysis, the test environment
           and the test data.
         - exitCriteria (5.1.3): measurable statements the team can check off, each with a number, a percentage or all/every/no:

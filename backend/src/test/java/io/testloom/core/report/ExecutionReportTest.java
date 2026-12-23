@@ -148,6 +148,7 @@ class ExecutionReportTest {
         String md = ReportDocument.markdown(id, c, r);
         assertTrue(md.contains("**Recommendation: Not ready to release.**"));
         assertTrue(md.contains("| TC-001 Test TC-001 | High | Error 500 | - | No defect logged yet |"));
-        assertTrue(md.contains("## 13. Lessons learned"));
+        assertTrue(md.contains("## 13. Deviations from the test plan"));
+        assertTrue(md.contains("## 14. Lessons learned"));
     }
 }

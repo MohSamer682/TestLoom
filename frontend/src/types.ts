@@ -210,6 +210,8 @@ export interface PlanCase {
   id: string; title: string; functionalityIds: string[]; type: PlanCaseType
   /** Empty on plans written before cases had test types. */
   testTypes: PlanTestType[]
+  /** ISTQB test level and test types (CTFL 2.2); missing on plans saved before they existed. */
+  level?: TestLevel | null; istqbTypes?: TestType[]
   /** Why users rarely reach the situation; only on EDGE cases. */
   edgeReason?: string | null
   technique?: Technique | null; priority: Priority

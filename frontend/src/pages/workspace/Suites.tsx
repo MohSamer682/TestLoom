@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { allPlanTestTypes, planTestTypeLabel, plural, priorityLabel, techniqueLabel } from '../../lib/format'
+import { allPlanTestTypes, levelLabel, planTestTypeLabel, plural, priorityLabel, techniqueLabel, testTypeLabel } from '../../lib/format'
 import { useWorkflow } from '../../lib/queries'
 import type { AnalysisModule, BusinessAnalysis, PlanCase, PlanCaseType, PlanSuite, PlanTestType, SuitePlan, WorkflowDraft } from '../../types'
 import { Chevron, Empty, ErrorNotice, Notice, Skeleton } from '../../components/ui'
@@ -246,6 +246,8 @@ function CaseRow({ testCase, comments, open, onToggle, say }: {
           <dl className="defs">
             <dt>Checks</dt><dd>{testCase.functionalityIds.join(', ')}</dd>
             {testCase.testTypes.length > 0 && <><dt>Runs in</dt><dd>{testCase.testTypes.map(planTestTypeLabel).join(', ')}</dd></>}
+            {testCase.level && <><dt>ISTQB level</dt><dd>{levelLabel(testCase.level)}</dd></>}
+            {testCase.istqbTypes && testCase.istqbTypes.length > 0 && <><dt>ISTQB types</dt><dd>{testCase.istqbTypes.map(testTypeLabel).join(', ')}</dd></>}
             {testCase.edgeReason && <><dt>Why it is rare</dt><dd>{testCase.edgeReason}</dd></>}
             {testCase.technique && <><dt>Technique</dt><dd>{techniqueLabel(testCase.technique)}</dd></>}
             {testCase.preconditions && <><dt>Preconditions</dt><dd>{testCase.preconditions}</dd></>}

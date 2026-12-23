@@ -43,8 +43,26 @@ The model drafts requirements, test cases and scripts. It never decides whether 
 | Open questions | CTFL 3.1.3 | Gaps and defects in the document go into open questions instead of invented behaviour. | `WorkflowPrompts` |
 | Plan header | CTFL 5.1.1, 5.1.3 | The approach names levels, types, techniques and risk-based ordering. Each exit criterion must be measurable (a number, a percentage, or all, every, no). | `WorkflowRules` |
 | Test cases | CTFL 4.2, ISO 29119-3 | Each case names its technique. Boundary cases use boundary value analysis and give the exact values. A functionality with business rules needs at least one negative or boundary case. | `WorkflowRules` |
-| Edge cases | CTFL 4.4.1 | Every functionality needs at least one edge case: a situation that rarely happens to users, or that nobody expects. The case says why it is rare. | `WorkflowRules` |
-| Test types | CTFL 2.2 | Each case names the runs it belongs to: smoke, regression, integration, API, UI, end-to-end, acceptance, security, performance or usability. Every suite has a regression case. Only integration and end-to-end cases may cross features. | `PlanTestType`, `WorkflowRules` |
+| Edge cases | CTFL 4.2.2, 4.2.4, 4.4.1 | Every functionality needs at least one edge case: a situation that rarely happens to users, or that nobody expects. The case says why it is rare. ISTQB has no "edge case" term, so each one names the technique that finds it: error guessing for an anticipated failure, boundary value analysis for an extreme value at a stated limit, or state transition testing for events in an unexpected order. | `WorkflowRules` |
+| Run labels | CTFL 2.2 | Each case names the runs it belongs to: smoke, regression, integration, API, UI, end-to-end, acceptance, security, performance or usability. Every suite has a regression case. Only integration and end-to-end cases may cross features. | `PlanTestType`, `WorkflowRules` |
+| Test levels | CTFL 2.2.1 | Run labels mix ISTQB levels and types, so each case also has an ISTQB test level that must agree with them: acceptance cases are at the acceptance level, integration cases at component integration (this system's own modules) or system integration (an external system), the rest at system level. Component (unit) testing is out of reach without code. | `TestSuitePlan.Case`, `WorkflowRules` |
+| Test types | CTFL 2.2.2, 2.2.3 | Worked out in code from the labels: functional, non-functional (security, performance and usability are ISO/IEC 25010 quality characteristics), black-box, and regression. Smoke, API, UI and end-to-end describe how a case is run, not a type. | `TestSuitePlan.Case`, `PlanTestType` |
+
+### How the run labels map to ISTQB
+
+| Label | ISTQB meaning |
+|---|---|
+| Smoke | A smoke test suite (glossary): the main functions, checked before planned testing starts |
+| Regression | Change-related test type (2.2.3) |
+| Integration | Test level (2.2.1): component integration or system integration |
+| Acceptance | Test level (2.2.1) |
+| Security, Performance, Usability | Non-functional testing (2.2.2) of an ISO/IEC 25010 quality characteristic |
+| API, UI | The interface a test uses; not a level or type |
+| End-to-end | A whole user journey, run at system or acceptance level |
+
+## Test reports
+
+The completion report export follows CTFL 5.3.2: summary, results against the exit criteria, impediments, metrics, defects not fixed, residual risks, deviations from the test plan, and lessons learned. Deviations are counted (planned tests not executed, requirements with no test); schedule, effort and lessons learned are left for the test manager, because TestLoom doesn't record them.
 
 ## Test automation
 

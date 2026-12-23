@@ -57,7 +57,15 @@ final class Fixtures {
             {"id":"new","title":"%s","functionalityIds":["%s"],"type":"%s","testTypes":["UI","REGRESSION"],"technique":"%s","priority":"HIGH",
              "preconditions":"Signed in as an employee","testData":"5 days",
              "steps":[{"action":"Submit the request","expected":"The request shows as Pending"}]}"""
-            .formatted(title, String.join("\",\"", fns), type, type.equals("BOUNDARY") ? "BVA_2_VALUE" : "EQUIVALENCE_PARTITIONING");
+            .formatted(title, String.join("\",\"", fns), type, technique(type));
+    }
+
+    private static String technique(String type) {
+        return switch (type) {
+            case "BOUNDARY" -> "BVA_2_VALUE";
+            case "EDGE" -> "ERROR_GUESSING";
+            default -> "EQUIVALENCE_PARTITIONING";
+        };
     }
 
     static String edgeCase(String title, String... fns) {

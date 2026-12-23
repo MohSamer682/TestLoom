@@ -135,8 +135,37 @@ public final class ReportDocument {
         }
         c.residualRisks().forEach(r -> md.append("- ").append(r).append('\n'));
 
-        md.append("\n## 13. Lessons learned\n\nFor the test manager to fill in before the report is shared: what helped, what got in the way, and what to change next time.\n");
+        md.append("\n## 13. Deviations from the test plan\n\n");
+        deviations(c, e).forEach(d -> md.append("- ").append(d).append('\n'));
+
+        md.append("\n## 14. Lessons learned\n\nFor the test manager to fill in before the report is shared: what helped, what got in the way, and what to change next time.\n");
         return md.toString();
+    }
+
+    /**
+     * Where testing departed from the plan (CTFL 5.3.2): planned tests not executed and scope left without tests, counted here;
+     * schedule and effort are not recorded in TestLoom, so the test manager adds them.
+     */
+    static List<String> deviations(TestCompletionReport c, ExecutionReport e) {
+        var s = e.summary();
+        List<String> lines = new ArrayList<>();
+        int skipped = s.notRun() + s.blocked();
+        if (skipped > 0) {
+            lines.add(skipped + " of " + s.total() + " planned tests were not executed (" + s.notRun() + " not run, " + s.blocked() + " blocked).");
+        }
+        int untested = c.coverage().requirements().total() - c.coverage().requirements().covered();
+        if (untested > 0) {
+            lines.add(untested + (untested == 1 ? " approved requirement has" : " approved requirements have") + " no test.");
+        }
+        int uncovered = c.coverage().items().total() - c.coverage().items().covered();
+        if (uncovered > 0) {
+            lines.add(uncovered + (uncovered == 1 ? " coverage item is" : " coverage items are") + " not covered by any test.");
+        }
+        if (lines.isEmpty()) {
+            lines.add("Every planned test was executed and every approved requirement has a test.");
+        }
+        lines.add("Schedule and effort are not recorded in TestLoom: the test manager adds any difference from the planned dates and effort.");
+        return lines;
     }
 
     private static void criterionRow(StringBuilder md, CriterionResult r) {
@@ -314,7 +343,9 @@ public final class ReportDocument {
             c.residualRisks().forEach(r -> h.append("<li>").append(esc(r)).append("</li>"));
             h.append("</ul>");
         }
-        h.append("</section><section><h2>Lessons learned</h2><p class=\"soft\">For the test manager to fill in before the report is shared.</p></section>");
+        h.append("</section><section><h2>Deviations from the test plan</h2><ul>");
+        deviations(c, e).forEach(d -> h.append("<li>").append(esc(d)).append("</li>"));
+        h.append("</ul></section><section><h2>Lessons learned</h2><p class=\"soft\">For the test manager to fill in before the report is shared.</p></section>");
         h.append("<footer>Every figure is counted from recorded results, coverage links and defect reports. Nothing is estimated.</footer></main></body></html>\n");
         return h.toString();
     }

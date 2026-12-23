@@ -5,6 +5,7 @@ import static io.testloom.core.text.Text.missing;
 
 import io.testloom.core.model.Priority;
 import io.testloom.core.model.Technique;
+import io.testloom.core.model.TestLevel;
 import io.testloom.core.risk.RiskLevel;
 import io.testloom.workflow.BusinessAnalysis.Feature;
 import io.testloom.workflow.BusinessAnalysis.Functionality;
@@ -211,6 +212,11 @@ public final class WorkflowRules {
                 if (tc.type() == TestSuitePlan.CaseType.EDGE && missing(tc.edgeReason())) {
                     errors.add(cat + " is an EDGE case: edgeReason must say why users rarely reach this situation.");
                 }
+                if (tc.type() == TestSuitePlan.CaseType.EDGE && tc.technique() != null && !EDGE.contains(tc.technique())) {
+                    errors.add(cat + " is an EDGE case, so its technique is ERROR_GUESSING (an anticipated failure), BVA_2_VALUE or "
+                        + "BVA_3_VALUE (an extreme value at a stated limit) or STATE_TRANSITION (an unexpected order of events).");
+                }
+                errors.addAll(levelErrors(cat, tc));
                 boolean crossesFeatures = tc.testTypes().contains(PlanTestType.INTEGRATION) || tc.testTypes().contains(PlanTestType.END_TO_END);
                 if (tc.functionalityIds() == null || tc.functionalityIds().isEmpty()) {
                     errors.add(cat + ".functionalityIds must name the functionalities this case checks.");
@@ -276,7 +282,7 @@ public final class WorkflowRules {
             List<Case> cs = new ArrayList<>();
             for (Case c : s.cases()) {
                 cs.add(new Case(cases.next(c.id()), clean(c.title()), List.copyOf(new LinkedHashSet<>(c.functionalityIds())), c.type(), c.testTypes(),
-                    c.type() == TestSuitePlan.CaseType.EDGE ? clean(c.edgeReason()) : "", c.technique(), c.priority(),
+                    c.level(), null, c.type() == TestSuitePlan.CaseType.EDGE ? clean(c.edgeReason()) : "", c.technique(), c.priority(),
                     clean(c.preconditions()), clean(c.testData()),
                     c.steps().stream().map(st -> new Step(clean(st.action()), clean(st.expected()))).toList()));
             }
@@ -334,6 +340,32 @@ public final class WorkflowRules {
     private static final String TEST_TYPES = Arrays.stream(PlanTestType.values()).map(Enum::name).collect(Collectors.joining(", "));
 
     private static final Set<Technique> BOUNDARY = Set.of(Technique.BVA_2_VALUE, Technique.BVA_3_VALUE);
+
+    /** ISTQB has no "edge case"; a rare or unexpected situation is found by error guessing, extreme boundary values or state transitions. */
+    private static final Set<Technique> EDGE = Set.of(Technique.ERROR_GUESSING, Technique.BVA_2_VALUE, Technique.BVA_3_VALUE, Technique.STATE_TRANSITION);
+
+    /** Levels a plan case can have: black-box testing from documents cannot reach component (unit) testing. */
+    private static final Set<TestLevel> PLAN_LEVELS = Set.of(TestLevel.COMPONENT_INTEGRATION, TestLevel.SYSTEM, TestLevel.SYSTEM_INTEGRATION,
+        TestLevel.ACCEPTANCE);
+
+    /** The case's ISTQB test level (CTFL 2.2.1) must agree with its INTEGRATION and ACCEPTANCE labels. */
+    static List<String> levelErrors(String at, Case tc) {
+        List<String> errors = new ArrayList<>();
+        TestLevel level = tc.level();
+        boolean acceptance = tc.testTypes().contains(PlanTestType.ACCEPTANCE);
+        boolean integration = tc.testTypes().contains(PlanTestType.INTEGRATION);
+        boolean integrationLevel = level == TestLevel.COMPONENT_INTEGRATION || level == TestLevel.SYSTEM_INTEGRATION;
+        if (!PLAN_LEVELS.contains(level)) {
+            errors.add(at + ".level must be SYSTEM, COMPONENT_INTEGRATION, SYSTEM_INTEGRATION or ACCEPTANCE.");
+        } else if (acceptance != (level == TestLevel.ACCEPTANCE)) {
+            errors.add(at + (acceptance ? " is labelled ACCEPTANCE, so its level is ACCEPTANCE." : " has level ACCEPTANCE, so testTypes includes ACCEPTANCE."));
+        } else if (!acceptance && integration != integrationLevel) {
+            errors.add(at + (integration
+                ? " is labelled INTEGRATION, so its level is COMPONENT_INTEGRATION (between this system's own modules) or SYSTEM_INTEGRATION (with an external system or service)."
+                : " has an integration level, so testTypes includes INTEGRATION."));
+        }
+        return errors;
+    }
 
     private static final Pattern MEASURABLE = Pattern.compile("\\d|%|\\b(all|every|each|no|none|zero)\\b", Pattern.CASE_INSENSITIVE);
 

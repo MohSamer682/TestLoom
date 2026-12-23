@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.testloom.core.model.Priority;
+import io.testloom.core.model.TestLevel;
+import io.testloom.core.model.TestType;
 import io.testloom.workflow.TestSuitePlan.Suite;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -159,5 +161,40 @@ class WorkflowRulesTest {
     void exitCriteriaMustBeMeasurable() {
         var errors = WorkflowRules.validate(new WorkflowRules.PlanHeader("o", "s", "a", List.of("e"), List.of("Quality is good", "No open HIGH defects", "95% of cases pass")));
         assertEquals(List.of("exitCriteria[0] is not measurable: give a number or percentage, or say all, every or no (CTFL 5.1.3)."), errors);
+    }
+
+    @Test
+    void edgeCasesUseATechniqueThatFindsRareSituations() throws Exception {
+        BusinessAnalysis a = analysis();
+        String wrong = Fixtures.edgeCase("Submit twice", "FN-1").replace("ERROR_GUESSING", "EQUIVALENCE_PARTITIONING");
+        var reply = json.readValue(Fixtures.suites("FEAT-1", Fixtures.testCase("Submit", "POSITIVE", "FN-1", "FN-2"),
+            Fixtures.testCase("Submit 21 days", "BOUNDARY", "FN-2"), wrong, Fixtures.edgeCase("Expire", "FN-2")), PlanTestsStage.SuitesReply.class);
+        List<String> errors = WorkflowRules.validateSuites(reply.suites(), a, a.modules().get(0).features());
+        assertEquals(List.of("suites[0].cases[2] is an EDGE case, so its technique is ERROR_GUESSING (an anticipated failure), BVA_2_VALUE or "
+            + "BVA_3_VALUE (an extreme value at a stated limit) or STATE_TRANSITION (an unexpected order of events)."), errors);
+    }
+
+    @Test
+    void theTestLevelMustAgreeWithTheLabels() throws Exception {
+        String base = Fixtures.testCase("Hand over", "POSITIVE", "FN-1");
+        TestSuitePlan.Case integration = json.readValue(base.replace("[\"UI\",\"REGRESSION\"]", "[\"INTEGRATION\"],\"level\":\"SYSTEM\""), TestSuitePlan.Case.class);
+        assertEquals(List.of("x is labelled INTEGRATION, so its level is COMPONENT_INTEGRATION (between this system's own modules) or "
+            + "SYSTEM_INTEGRATION (with an external system or service)."), WorkflowRules.levelErrors("x", integration));
+        TestSuitePlan.Case acceptance = json.readValue(base.replace("\"testTypes\"", "\"level\":\"ACCEPTANCE\",\"testTypes\""), TestSuitePlan.Case.class);
+        assertEquals(List.of("x has level ACCEPTANCE, so testTypes includes ACCEPTANCE."), WorkflowRules.levelErrors("x", acceptance));
+        TestSuitePlan.Case unit = json.readValue(base.replace("\"testTypes\"", "\"level\":\"COMPONENT\",\"testTypes\""), TestSuitePlan.Case.class);
+        assertEquals(List.of("x.level must be SYSTEM, COMPONENT_INTEGRATION, SYSTEM_INTEGRATION or ACCEPTANCE."), WorkflowRules.levelErrors("x", unit));
+    }
+
+    @Test
+    void istqbLevelAndTypesComeFromTheLabels() throws Exception {
+        String base = Fixtures.testCase("Load", "POSITIVE", "FN-1");
+        TestSuitePlan.Case old = json.readValue(base.replace("[\"UI\",\"REGRESSION\"]", "[\"INTEGRATION\",\"REGRESSION\"]"), TestSuitePlan.Case.class);
+        assertEquals(TestLevel.COMPONENT_INTEGRATION, old.level());
+        assertEquals(List.of(TestType.FUNCTIONAL, TestType.BLACK_BOX, TestType.REGRESSION), old.istqbTypes());
+        TestSuitePlan.Case perf = json.readValue(base.replace("[\"UI\",\"REGRESSION\"]", "[\"PERFORMANCE\",\"API\"]")
+            .replace("\"testTypes\"", "\"istqbTypes\":[\"WHITE_BOX\"],\"testTypes\""), TestSuitePlan.Case.class);
+        assertEquals(TestLevel.SYSTEM, perf.level());
+        assertEquals(List.of(TestType.NON_FUNCTIONAL, TestType.BLACK_BOX), perf.istqbTypes());
     }
 }
