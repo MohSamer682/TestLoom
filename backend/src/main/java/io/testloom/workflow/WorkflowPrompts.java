@@ -15,9 +15,34 @@ final class WorkflowPrompts {
 
     private static final String PLAN_CASE_SCHEMA = """
         {"id":"TC-1","title":"...","functionalityIds":["FN-1"],"type":"POSITIVE|NEGATIVE|BOUNDARY|EDGE",
+         "testTypes":["SMOKE|REGRESSION|INTEGRATION|API|UI|END_TO_END|ACCEPTANCE|SECURITY|PERFORMANCE|USABILITY"],"edgeReason":"...",
          "technique":"EQUIVALENCE_PARTITIONING|BVA_2_VALUE|BVA_3_VALUE|DECISION_TABLE|STATE_TRANSITION|ACCEPTANCE_CRITERIA|CHECKLIST_BASED|ERROR_GUESSING|EXPLORATORY",
          "priority":"HIGH|MEDIUM|LOW",
          "preconditions":"...","testData":"...","steps":[{"action":"...","expected":"..."}]}
+        """;
+
+    /** How cases are labelled and what an edge case is; shared by the first plan and its revisions. */
+    private static final String CASE_LABELS = """
+        - An EDGE case is a situation that rarely happens to users or that nobody expects to happen, yet the system must survive.
+          Every functionality gets at least one EDGE case that fits what it does. Think of: the same action sent twice or from
+          two tabs, two users changing one record at once, a session or link that expires halfway, the connection or an external
+          service failing mid-action, going back or refreshing after submitting, an empty list or a very large one, very long
+          text, emoji and right-to-left names, leap days, midnight, time zones and clock changes, the last item or the last unit
+          left, and data deleted by someone else while in use. edgeReason says in one sentence why users rarely reach it; leave
+          it "" for the other types. A plain invalid input is NEGATIVE and a value at a limit is BOUNDARY, not EDGE. When the
+          analysis does not say what should happen, expect the safe outcome a tester can check (no duplicate record, no data
+          lost, a readable error) and say so in the case.
+        - testTypes lists every test run the case belongs to, one or more:
+          SMOKE: the few checks that show the build is worth testing. REGRESSION: repeated after every change; core flows and
+          HIGH priority rules, at least one case in each suite. INTEGRATION: data or events pass between features, modules or
+          external systems. API: checked by calling the service directly and reading its response. UI: checked on the screen.
+          END_TO_END: a whole user journey across features. ACCEPTANCE: shows the business that a stated need is met.
+          SECURITY: access rights, sessions, private data or misuse. PERFORMANCE: response time, load or volume.
+          USABILITY: how clear and accessible the screen is.
+          Choose by what the case really does; do not add a type to fill a list. An API case names the call by its purpose and
+          the response to check; give a path, method or status code only when the analysis states it.
+        - Where a feature takes data from or hands data to another feature, write an INTEGRATION case for it. Only INTEGRATION and
+          END_TO_END cases may also trace to functionalities of other features, next to at least one of their own.
         """;
 
     static final String BUSINESS_ANALYSIS = """
@@ -57,8 +82,8 @@ final class WorkflowPrompts {
         Rules:
         - objective: what this round of testing must show, in one or two sentences, in terms of the modules and features.
         - scope: which modules and features are tested, and what is out of scope (only things the analysis mentions).
-        - approach (ISTQB CTFL v4.0, 5.1.1): the test levels (system, acceptance) and test types (functional, non-functional),
-          the test techniques used, risk-based prioritization (high-risk features tested first and more deeply), and how the open
+        - approach (ISTQB CTFL v4.0, 5.1.1): the test levels and the test types that apply to this system (such as smoke,
+          regression, integration, API, UI, end-to-end, security, performance) and what each is used for, the test techniques used, edge cases, risk-based prioritization (high-risk features tested first and more deeply), and how the open
           questions of the analysis are handled.
         - entryCriteria (5.1.3): what must be ready before testing starts, such as the approved analysis, the test environment
           and the test data.
@@ -69,19 +94,19 @@ final class WorkflowPrompts {
         """;
 
     static final String PLAN_SUITES = """
-        You are a test manager turning an approved business analysis into test suites and test cases. You get one module;
-        write one suite for each of its features. Reply with JSON only, no prose.
+        You are a test manager turning an approved business analysis into test suites and test cases. You get one module
+        with all or some of its features; write one suite for each feature given. Reply with JSON only, no prose.
 
         Schema:
         {"suites":[{"id":"TS-1","featureId":"FEAT-1","name":"...","description":"...","cases":[""" + PLAN_CASE_SCHEMA + """
         ]}]}
 
         Rules (the server rejects replies that break them):
-        - One suite per feature of the module, with featureId set to that feature's id.
+        - One suite per feature given, with featureId set to that feature's id.
         - functionalityIds lists the functionalities of that feature the case checks. Every functionality gets at least one
-          POSITIVE case; add NEGATIVE cases for each rule it can break, BOUNDARY cases for each limit, and EDGE cases for
-          unusual but valid situations. A functionality with businessRules needs at least one NEGATIVE or BOUNDARY case.
+          POSITIVE case; add NEGATIVE cases for each rule it can break and BOUNDARY cases for each limit. A functionality with businessRules needs at least one NEGATIVE or BOUNDARY case.
           HIGH priority features get the most cases.
+        """ + CASE_LABELS + """
         - technique is the ISTQB CTFL v4.0 technique the case comes from: EQUIVALENCE_PARTITIONING for valid and invalid
           partitions (one invalid partition per NEGATIVE case, so one failure cannot mask another), BVA_2_VALUE or BVA_3_VALUE
           for every BOUNDARY case (testData gives the exact value at or next to the limit), DECISION_TABLE for combinations of
@@ -125,10 +150,11 @@ final class WorkflowPrompts {
         ]}]},"resolutions":[{"comment":"C1","change":"..."}]}
 
         Rules (the server rejects replies that break them):
-        - document is the complete revised plan. Every feature of the analysis has a suite, every functionality at least one
-          case, each case traces only to functionalities of its suite's feature, names its technique, and every step has an
-          observable expected result. A functionality with businessRules keeps a NEGATIVE or BOUNDARY case, and exit criteria
-          stay measurable.
+        - document is the complete revised plan, or the same part of it when you are given a part. Every feature you are given has
+          a suite, every functionality at least one case, each case traces to functionalities of its suite's feature, names its
+          technique, and every step has an observable expected result. A functionality with businessRules keeps a NEGATIVE or BOUNDARY case, and exit criteria
+          stay measurable. Cases from an older draft may lack testTypes, edgeReason or an EDGE case: add them.
+        """ + CASE_LABELS + """
         - Keep the ids of suites and cases you keep; give new ones the id "new".
         - resolutions has one entry for every comment, saying in one sentence what you changed. If a comment cannot be applied,
           leave the plan as it is and say why.

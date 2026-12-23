@@ -46,6 +46,6 @@ testloom:
   master-key: ${TESTLOOM_MASTER_KEY:}
   allow-private-base-urls: ${TESTLOOM_ALLOW_PRIVATE_BASE_URLS:false}
   llm:
-    timeout: 120s
-    max-output-tokens: 8000
+    timeout: 300s
+    max-output-tokens: 16000
     chunk-chars: 24000

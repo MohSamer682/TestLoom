@@ -208,22 +208,47 @@ function planHeader() {
   }
 }
 
+/** An unlikely situation that suits the functionality, and why users rarely reach it. */
+function edgeFor(f) {
+  if (/list|load/i.test(f.name)) return ['open it with no requests, then with 10,000', 'A new company has none, and few teams ever reach that many.', 'An empty list says so; the long one is paged and stays usable', ['UI', 'PERFORMANCE']]
+  if (/approve|decision/i.test(f.name)) return ['two managers decide on the same request at the same moment', 'A request normally has one manager looking at it.', 'The first decision is kept; the second manager is told it was already decided', ['API', 'INTEGRATION']]
+  if (/out-of-range/i.test(f.name)) return ['change the number of days in the browser tools after the check has passed', 'Ordinary users never edit the page source.', 'The server refuses the request as well, and nothing is saved', ['API', 'SECURITY']]
+  return ['press Submit twice quickly while the connection drops', 'It takes a double press and a lost connection in the same second.', 'One request is saved, not two', ['UI', 'API']]
+}
+
 function casesFor(f, priority) {
-  const cases = [{ id: 'new', title: f.name, functionalityIds: [f.id], type: 'POSITIVE', technique: 'EQUIVALENCE_PARTITIONING', priority, preconditions: `Signed in as ${f.actor || 'a user'}`,
+  const [situation, edgeReason, outcome, edgeTypes] = edgeFor(f)
+  const core = priority === 'HIGH' ? ['SMOKE', 'REGRESSION'] : ['REGRESSION']
+  const cases = [{ id: 'new', title: f.name, functionalityIds: [f.id], type: 'POSITIVE', testTypes: [...core, /load/i.test(f.name) ? 'PERFORMANCE' : 'UI', 'ACCEPTANCE'], technique: 'EQUIVALENCE_PARTITIONING', priority, preconditions: `Signed in as ${f.actor || 'a user'}`,
     testData: f.businessRules[0] ?? '', steps: [{ action: `Do: ${f.name.toLowerCase()}`, expected: f.description }] }]
   for (const rule of f.businessRules) {
     cases.push({ id: 'new', title: `${f.name}: break the rule "${rule}"`, functionalityIds: [f.id], type: /\d/.test(rule) ? 'BOUNDARY' : 'NEGATIVE',
+      testTypes: ['REGRESSION', 'API'],
       technique: /\d/.test(rule) ? 'BVA_2_VALUE' : 'EQUIVALENCE_PARTITIONING', priority,
       preconditions: `Signed in as ${f.actor || 'a user'}`, testData: `Values just outside: ${rule}`,
       steps: [{ action: 'Try it with values just outside the rule', expected: 'The system refuses it and says which rule was broken' }] })
   }
+  cases.push({ id: 'new', title: `${f.name}: ${situation}`, functionalityIds: [f.id], type: 'EDGE', testTypes: edgeTypes, edgeReason, technique: 'ERROR_GUESSING',
+    priority: 'MEDIUM', preconditions: `Signed in as ${f.actor || 'a user'}`, testData: '', steps: [{ action: situation.charAt(0).toUpperCase() + situation.slice(1), expected: outcome }] })
   return cases
+}
+
+/** One case that hands data to the next feature, so the integration run has something in it. */
+function handOver(f, analysis) {
+  const all = analysis.modules.flatMap((m) => m.features)
+  const next = all[all.findIndex((x) => x.id === f.id) + 1]
+  if (!next) return []
+  const [from, to] = [f.functionalities[0], next.functionalities[0]]
+  return [{ id: 'new', title: `${from.name}, then ${to.name.charAt(0).toLowerCase() + to.name.slice(1)}`, functionalityIds: [from.id, to.id], type: 'POSITIVE',
+    testTypes: ['INTEGRATION', 'END_TO_END', 'REGRESSION'], technique: 'STATE_TRANSITION', priority: f.priority, preconditions: 'An employee and their manager can sign in', testData: '5 working days',
+    steps: [{ action: from.name, expected: from.description }, { action: to.name, expected: to.description }] }]
 }
 
 function planSuites(prompt) {
   const module = jsonAfter(prompt, 'Write the suites for module')
+  const analysis = jsonAfter(prompt, 'Approved business analysis, for context:')
   return { suites: module.features.map((f) => ({ id: 'new', featureId: f.id, name: `${f.name} suite`, description: f.description,
-    cases: f.functionalities.flatMap((n) => casesFor(n, f.priority)) })) }
+    cases: [...f.functionalities.flatMap((n) => casesFor(n, f.priority)), ...handOver(f, analysis)] })) }
 }
 
 function revisePlan(prompt) {
@@ -254,7 +279,7 @@ function reply(system, user) {
   if (system.includes('revising your test plan')) return JSON.stringify(revisePlan(user))
   if (system.includes('senior business analyst')) return JSON.stringify(businessAnalysis())
   if (system.includes("Write the plan's")) return JSON.stringify(planHeader())
-  if (system.includes('write one suite for each')) return JSON.stringify(planSuites(user))
+  if (system.includes('write one suite for each feature')) return JSON.stringify(planSuites(user))
   if (system.includes('performance efficiency') || system.includes('perform test analysis')) return JSON.stringify(analyse())
   if (system.includes('derive test conditions')) return JSON.stringify(design(user))
   if (system.includes('writing manual test cases')) return JSON.stringify(write(user))

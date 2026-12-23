@@ -14,8 +14,8 @@ public record TestLoomProperties(String masterKey, boolean allowPrivateBaseUrls,
     public record Llm(Duration timeout, int maxOutputTokens, int chunkChars) {
 
         public Llm {
-            timeout = timeout == null ? Duration.ofSeconds(120) : timeout;
-            maxOutputTokens = maxOutputTokens <= 0 ? 8000 : maxOutputTokens;
+            timeout = timeout == null ? Duration.ofSeconds(300) : timeout;
+            maxOutputTokens = maxOutputTokens <= 0 ? 16000 : maxOutputTokens;
             chunkChars = chunkChars <= 0 ? 24000 : chunkChars;
         }
     }

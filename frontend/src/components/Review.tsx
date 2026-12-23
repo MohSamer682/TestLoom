@@ -7,7 +7,7 @@ import { useProjectMutation } from '../lib/queries'
 import type { RunController } from '../lib/useRun'
 import type { RunKind, WorkflowComment, WorkflowDraft, WorkflowStage } from '../types'
 import { ErrorNotice, Notice } from './ui'
-import { RunLauncher } from './RunLauncher'
+import { RunLauncher, useRunStarter } from './RunLauncher'
 
 /** Comments grouped by the item they are about; the whole-draft ones under ''. */
 export const commentsByTarget = (comments: WorkflowComment[]) => groupBy(comments, (c) => c.targetId ?? '')
@@ -18,15 +18,20 @@ export const openCount = (comments: WorkflowComment[]) => comments.filter((c) =>
  * The review bar of a draft: where it stands, and the two ways forward. Open comments go to the model, which
  * returns a new version; a draft with no open comments can be approved.
  */
-export function ReviewBar({ projectId, stage, draft, runs, reviseKind, what, blocked, children }: {
+export function ReviewBar({ projectId, stage, draft, runs, reviseKind, what, blocked, then, children }: {
   projectId: string; stage: WorkflowStage; draft: WorkflowDraft<unknown>; runs: RunController
   reviseKind: RunKind; what: string
   /** Why approval is not possible yet, beyond open comments. */
   blocked?: string
+  /** A run that approving starts straight away, and what to do once it has started. */
+  then?: { label: string; kind: RunKind; onStarted: () => void }
   children?: ReactNode
 }) {
   const open = openCount(draft.comments)
   const approve = useProjectMutation(projectId, () => api(`/projects/${projectId}/workflow/${stage}/approve`, { method: 'POST' }))
+  const { keyId, start } = useRunStarter(projectId, (run) => { runs.setRun(run); then?.onStarted() })
+  // Without an AI key the run cannot start, so approving is all the button offers.
+  const next = keyId ? then : undefined
   const approved = draft.status === 'APPROVED'
   const reason = open ? `Apply or withdraw the ${plural(open, 'open comment')} first.` : blocked
 
@@ -39,14 +44,15 @@ export function ReviewBar({ projectId, stage, draft, runs, reviseKind, what, blo
           {open > 0 && <span className="small">{plural(open, 'open comment')}</span>}
         </div>
         {!approved && (
-          <button className="btn btn-primary" disabled={!!reason || approve.isPending || runs.active}
-            aria-busy={approve.isPending} onClick={() => approve.mutate()}>
-            <Check className="icon" aria-hidden="true" />Approve the {what}
+          <button className="btn btn-primary" disabled={!!reason || approve.isPending || start.isPending || runs.active}
+            aria-busy={approve.isPending || start.isPending}
+            onClick={() => approve.mutate(undefined, { onSuccess: () => { if (next) start.mutate({ kind: next.kind }) } })}>
+            <Check className="icon" aria-hidden="true" />{next?.label ?? `Approve the ${what}`}
           </button>
         )}
       </div>
       {!approved && reason && <p className="small soft">{reason}</p>}
-      <ErrorNotice error={approve.error} />
+      <ErrorNotice error={approve.error ?? start.error} />
       {children}
       {open > 0 && (
         <div className="stack-tight">

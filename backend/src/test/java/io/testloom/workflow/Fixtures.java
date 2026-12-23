@@ -54,10 +54,14 @@ final class Fixtures {
 
     static String testCase(String title, String type, String... fns) {
         return """
-            {"id":"new","title":"%s","functionalityIds":["%s"],"type":"%s","technique":"%s","priority":"HIGH",
+            {"id":"new","title":"%s","functionalityIds":["%s"],"type":"%s","testTypes":["UI","REGRESSION"],"technique":"%s","priority":"HIGH",
              "preconditions":"Signed in as an employee","testData":"5 days",
              "steps":[{"action":"Submit the request","expected":"The request shows as Pending"}]}"""
             .formatted(title, String.join("\",\"", fns), type, type.equals("BOUNDARY") ? "BVA_2_VALUE" : "EQUIVALENCE_PARTITIONING");
+    }
+
+    static String edgeCase(String title, String... fns) {
+        return testCase(title, "EDGE", fns).replace("\"testTypes\"", "\"edgeReason\":\"Few people submit twice within a second.\",\"testTypes\"");
     }
 
     static String suites(String feature, String... cases) {

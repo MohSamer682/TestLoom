@@ -1,6 +1,6 @@
 import type {
   CoverageItemKind, DefectSeverity, DefectStatus, FindingCategory, Framework, Priority, Provider, QualityCharacteristic,
-  Ratio, RequirementType, ReviewStatus, StageName, Technique, ExecutionStatus, TestLevel, TestType,
+  PlanTestType, Ratio, RequirementType, ReviewStatus, StageName, Technique, ExecutionStatus, TestLevel, TestType,
 } from '../types'
 
 /** Whole percentage, or null when there is nothing to cover. Only a complete result shows 100, only an empty one 0. */
@@ -71,7 +71,7 @@ const stages: Record<StageName, string> = {
   WRITE: 'Write test cases',
   GAP_FILL: 'Fill coverage gaps',
   AUTOMATE: 'Write automation code',
-  BUSINESS_ANALYSIS: 'Extract modules, features and functionalities',
+  BUSINESS_ANALYSIS: 'Find the modules, features and functionalities',
   REVISE_ANALYSIS: 'Apply your comments to the analysis',
   PLAN_TESTS: 'Write suites and test cases',
   REVISE_TEST_PLAN: 'Apply your comments to the test plan',
@@ -103,6 +103,14 @@ const defectStatuses: Record<DefectStatus, string> = {
   CLOSED: 'Closed', REJECTED: 'Rejected', DUPLICATE: 'Duplicate',
 }
 export const defectStatusLabel = (s: DefectStatus) => defectStatuses[s]
+
+const planTestTypes: Record<PlanTestType, string> = {
+  SMOKE: 'Smoke', REGRESSION: 'Regression', INTEGRATION: 'Integration', API: 'API', UI: 'UI', END_TO_END: 'End-to-end',
+  ACCEPTANCE: 'Acceptance', SECURITY: 'Security', PERFORMANCE: 'Performance', USABILITY: 'Usability',
+}
+/** In the order a team usually runs them. */
+export const allPlanTestTypes = Object.keys(planTestTypes) as PlanTestType[]
+export const planTestTypeLabel = (t: PlanTestType) => planTestTypes[t]
 
 /** 1500 -> "1.5 s", 95000 -> "1 min 35 s" */
 export function durationLabel(ms: number): string {

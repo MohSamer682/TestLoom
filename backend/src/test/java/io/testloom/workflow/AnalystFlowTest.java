@@ -1,5 +1,6 @@
 package io.testloom.workflow;
 
+import static io.testloom.workflow.Fixtures.edgeCase;
 import static io.testloom.workflow.Fixtures.suites;
 import static io.testloom.workflow.Fixtures.testCase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,8 +55,9 @@ class AnalystFlowTest extends PipelineTest {
 
     private void planned() throws Exception {
         llm.reply(Fixtures.HEADER,
-            suites("FEAT-1", testCase("Submit 5 days", "POSITIVE", "FN-1"), testCase("Submit 21 days", "BOUNDARY", "FN-2")),
-            suites("FEAT-2", testCase("Approve a pending request", "POSITIVE", "FN-3")));
+            suites("FEAT-1", testCase("Submit 5 days", "POSITIVE", "FN-1"), testCase("Submit 21 days", "BOUNDARY", "FN-2"),
+                edgeCase("Submit twice at once", "FN-1", "FN-2")),
+            suites("FEAT-2", testCase("Approve a pending request", "POSITIVE", "FN-3"), edgeCase("Two managers decide at once", "FN-3")));
         succeeds("PLAN_TESTS");
     }
 
@@ -154,10 +156,11 @@ class AnalystFlowTest extends PipelineTest {
         llm.reply(Fixtures.HEADER,
             // First reply for module 1 leaves FN-2 untested, so it goes back with the reason.
             suites("FEAT-1", testCase("Submit 5 days", "POSITIVE", "FN-1")),
-            suites("FEAT-1", testCase("Submit 5 days", "POSITIVE", "FN-1"), testCase("Submit 21 days", "BOUNDARY", "FN-2")),
-            suites("FEAT-2", testCase("Approve a pending request", "POSITIVE", "FN-3")));
+            suites("FEAT-1", testCase("Submit 5 days", "POSITIVE", "FN-1"), testCase("Submit 21 days", "BOUNDARY", "FN-2"),
+                edgeCase("Submit twice at once", "FN-1", "FN-2")),
+            suites("FEAT-2", testCase("Approve a pending request", "POSITIVE", "FN-3"), edgeCase("Two managers decide at once", "FN-3")));
         JsonNode run = run("PLAN_TESTS", Map.of());
-        assertEquals("2 suites and 3 test cases", run.get("stages").get(0).get("detail").asText(), run.toString());
+        assertEquals("2 suites and 5 test cases, 2 of them edge cases", run.get("stages").get(0).get("detail").asText(), run.toString());
         assertTrue(llm.prompts().get(3).contains("Functionality FN-2 (Refuse an out-of-range request) has no test case."));
         assertTrue(llm.prompts().get(4).contains("Write the suites for module MOD-2 (Approvals)"));
 
@@ -166,10 +169,13 @@ class AnalystFlowTest extends PipelineTest {
         assertEquals(1, plan.get("basedOn").asInt());
         assertFalse(plan.get("stale").asBoolean());
         assertEquals("Show leave can be requested and decided.", plan.get("content").get("objective").asText());
+        JsonNode edge = plan.get("content").get("suites").get(0).get("cases").get(2);
+        assertEquals("[\"REGRESSION\",\"UI\"]", edge.get("testTypes").toString());
+        assertEquals("Few people submit twice within a second.", edge.get("edgeReason").asText());
         JsonNode suites = plan.get("content").get("suites");
         assertEquals("TS-2", suites.get(1).get("id").asText());
         assertEquals("FEAT-2", suites.get(1).get("featureId").asText());
-        assertEquals("TC-3", suites.get(1).get("cases").get(0).get("id").asText());
+        assertEquals("TC-4", suites.get(1).get("cases").get(0).get("id").asText());
         assertEquals(3, plan.get("coverage").get("covered").asInt());
         assertEquals(3, plan.get("coverage").get("functionalities").asInt());
     }
@@ -182,12 +188,12 @@ class AnalystFlowTest extends PipelineTest {
         String revised = """
             {"document":{"objective":"Show leave can be requested and decided.","scope":"All","approach":"System tests",
               "entryCriteria":["Analysis approved"],"exitCriteria":["All HIGH cases pass"],"suites":[
-              {"id":"TS-1","featureId":"FEAT-1","name":"Submit leave","description":"","cases":[%s,%s]},
-              {"id":"TS-2","featureId":"FEAT-2","name":"Decide","description":"","cases":[%s]}]},
+              {"id":"TS-1","featureId":"FEAT-1","name":"Submit leave","description":"","cases":[%s,%s,%s]},
+              {"id":"TS-2","featureId":"FEAT-2","name":"Decide","description":"","cases":[%s,%s]}]},
              "resolutions":[{"comment":"C1","change":"TC-1 now submits 1 day."}]}"""
             .formatted(testCase("Submit 1 day", "BOUNDARY", "FN-1").replace("\"new\"", "\"TC-1\""),
                 testCase("Submit 21 days", "BOUNDARY", "FN-2").replace("\"new\"", "\"TC-2\""),
-                testCase("Approve a pending request", "POSITIVE", "FN-3").replace("\"new\"", "\"TC-3\""));
+                edgeCase("Submit twice at once", "FN-1", "FN-2"), testCase("Approve a pending request", "POSITIVE", "FN-3"), edgeCase("Two managers decide at once", "FN-3"));
         llm.reply(revised);
         succeeds("REVISE_TEST_PLAN");
         assertTrue(llm.prompts().get(llm.prompts().size() - 1).contains("Approved business analysis (the plan must cover it)."));
@@ -218,9 +224,11 @@ class AnalystFlowTest extends PipelineTest {
         // No comment is needed to bring a stale plan up to date.
         String updated = """
             {"document":{"objective":"o","scope":"s","approach":"a","entryCriteria":["e"],"exitCriteria":["All HIGH cases pass"],"suites":[
-              {"id":"TS-1","featureId":"FEAT-1","name":"Submit","description":"","cases":[%s,%s]},
-              {"id":"TS-2","featureId":"FEAT-2","name":"Decide","description":"","cases":[%s,%s]}]},"resolutions":[]}"""
-            .formatted(testCase("Submit", "POSITIVE", "FN-1", "FN-2"), testCase("Submit 21 days", "BOUNDARY", "FN-2"), testCase("Approve", "POSITIVE", "FN-3"), testCase("Reject", "NEGATIVE", "FN-4"));
+              {"id":"TS-1","featureId":"FEAT-1","name":"Submit","description":"","cases":[%s,%s,%s]},
+              {"id":"TS-2","featureId":"FEAT-2","name":"Decide","description":"","cases":[%s,%s,%s]}]},"resolutions":[]}"""
+            .formatted(testCase("Submit", "POSITIVE", "FN-1", "FN-2"), testCase("Submit 21 days", "BOUNDARY", "FN-2"),
+                edgeCase("Submit twice at once", "FN-1", "FN-2"), testCase("Approve", "POSITIVE", "FN-3"), testCase("Reject", "NEGATIVE", "FN-4"),
+                edgeCase("Two managers decide at once", "FN-3", "FN-4"));
         llm.reply(updated);
         JsonNode run = run("REVISE_TEST_PLAN", Map.of());
         assertEquals("Updated to match the analysis", run.get("stages").get(0).get("detail").asText(), run.toString());
@@ -229,6 +237,39 @@ class AnalystFlowTest extends PipelineTest {
         assertFalse(plan.get("stale").asBoolean());
         assertEquals(2, plan.get("basedOn").asInt());
         approve("TEST_PLAN").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aLargePlanIsRevisedInPartsAndOnlyWhereCommented() throws Exception {
+        addDocument(Fixtures.SRS);
+        // FEAT-1 holds six functionalities, so FEAT-2 goes into a second part.
+        String more = java.util.stream.IntStream.range(0, 4).mapToObj(i -> Fixtures.fn("new", "Extra " + i)).collect(java.util.stream.Collectors.joining(","));
+        String first = Fixtures.ruled("new", "Refuse an out-of-range request");
+        llm.reply(Fixtures.ANALYSIS.replace(first, first + "," + more));
+        succeeds("BUSINESS_ANALYSIS");
+        approve("ANALYSIS").andExpect(status().isNoContent());
+        String[] all = {"FN-1", "FN-2", "FN-3", "FN-4", "FN-5", "FN-6"};
+        llm.reply(Fixtures.HEADER,
+            suites("FEAT-1", testCase("Submit", "POSITIVE", all), testCase("Submit 21 days", "BOUNDARY", "FN-2"), edgeCase("Submit twice", all)),
+            suites("FEAT-2", testCase("Approve", "POSITIVE", "FN-7"), edgeCase("Two managers decide at once", "FN-7")));
+        succeeds("PLAN_TESTS");
+
+        comment("TEST_PLAN", "TS-2", "Say that the manager is signed in.");
+        llm.reply("""
+            {"document":{"objective":"o","scope":"s","approach":"a","entryCriteria":["e"],"exitCriteria":["All HIGH cases pass"],"suites":[
+              {"id":"TS-2","featureId":"FEAT-2","name":"Decide","description":"","cases":[%s,%s]}]},
+             "resolutions":[{"comment":"C1","change":"Named the manager."}]}"""
+            .formatted(testCase("Approve as a signed-in manager", "POSITIVE", "FN-7"), edgeCase("Two managers decide at once", "FN-7")));
+        int before = llm.prompts().size();
+        succeeds("REVISE_TEST_PLAN");
+        assertEquals(before + 1, llm.prompts().size());
+        String prompt = llm.prompts().get(before);
+        assertTrue(prompt.contains("part 2 of 2 of the plan: the suites of features FEAT-2"), prompt);
+        JsonNode plan = workflow().get("testPlan");
+        assertEquals("Show leave can be requested and decided.", plan.get("content").get("objective").asText());
+        assertEquals("Submit", plan.get("content").get("suites").get(0).get("cases").get(0).get("title").asText());
+        assertEquals("Approve as a signed-in manager", plan.get("content").get("suites").get(1).get("cases").get(0).get("title").asText());
+        assertEquals("Named the manager.", plan.get("comments").get(0).get("resolution").asText());
     }
 
     @Test

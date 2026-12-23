@@ -203,8 +203,16 @@ export interface AnalysisModule { id: string; name: string; description: string;
 export interface BusinessAnalysis { summary: string; modules: AnalysisModule[]; openQuestions: string[] }
 
 export type PlanCaseType = 'POSITIVE' | 'NEGATIVE' | 'BOUNDARY' | 'EDGE'
+/** The test runs a planned case belongs to; one case can be in several. */
+export type PlanTestType =
+  | 'SMOKE' | 'REGRESSION' | 'INTEGRATION' | 'API' | 'UI' | 'END_TO_END' | 'ACCEPTANCE' | 'SECURITY' | 'PERFORMANCE' | 'USABILITY'
 export interface PlanCase {
-  id: string; title: string; functionalityIds: string[]; type: PlanCaseType; technique?: Technique | null; priority: Priority
+  id: string; title: string; functionalityIds: string[]; type: PlanCaseType
+  /** Empty on plans written before cases had test types. */
+  testTypes: PlanTestType[]
+  /** Why users rarely reach the situation; only on EDGE cases. */
+  edgeReason?: string | null
+  technique?: Technique | null; priority: Priority
   preconditions: string; testData: string; steps: { action: string; expected: string }[]
 }
 export interface PlanSuite { id: string; featureId: string; name: string; description: string; cases: PlanCase[] }

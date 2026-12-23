@@ -4,6 +4,7 @@ import io.testloom.config.TestLoomProperties;
 import io.testloom.pipeline.Stage;
 import io.testloom.pipeline.StageName;
 import io.testloom.pipeline.StructuredCaller;
+import io.testloom.workflow.BusinessAnalysis.Feature;
 import io.testloom.workflow.BusinessAnalysis.Module;
 import io.testloom.workflow.TestSuitePlan.Suite;
 import java.util.ArrayList;
@@ -12,7 +13,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The test manager: writes the plan header, then one module at a time its suites and cases, on the approved analysis. */
+/** The test manager: writes the plan header, then module by module its suites and cases, on the approved analysis. */
 @Component
 public class PlanTestsStage implements Stage {
 
@@ -53,11 +54,13 @@ public class PlanTestsStage implements Stage {
         for (int i = 0; i < analysis.modules().size(); i++) {
             Module module = analysis.modules().get(i);
             ctx.progress().accept("Writing suites for " + module.name() + " (" + (i + 1) + " of " + analysis.modules().size() + ")");
-            String user = "Approved business analysis, for context:\n" + analysisJson + "\n\nWrite the suites for module " + module.id()
-                + " (" + module.name() + "):\n" + workflow.write(module);
-            SuitesReply reply = StructuredCaller.call(ctx.llm(), WorkflowPrompts.PLAN_SUITES, user, maxTokens, SuitesReply.class,
-                r -> WorkflowRules.validateSuites(r.suites(), analysis, module.features()));
-            suites.addAll(reply.suites());
+            for (List<Feature> features : WorkflowRules.batches(module.features())) {
+                String user = "Approved business analysis, for context:\n" + analysisJson + "\n\nWrite the suites for module " + module.id()
+                    + " (" + module.name() + "):\n" + workflow.write(new Module(module.id(), module.name(), module.description(), features));
+                SuitesReply reply = StructuredCaller.call(ctx.llm(), WorkflowPrompts.PLAN_SUITES, user, maxTokens, SuitesReply.class,
+                    r -> WorkflowRules.validateSuites(r.suites(), analysis, features));
+                suites.addAll(reply.suites());
+            }
         }
         TestSuitePlan plan = WorkflowRules.normalize(new TestSuitePlan(header.objective(), header.scope(), header.approach(),
             header.entryCriteria(), header.exitCriteria(), suites));
@@ -65,6 +68,7 @@ public class PlanTestsStage implements Stage {
             store.save(ctx.projectId(), WorkflowStage.TEST_PLAN, workflow.write(plan), doc.version());
             store.clearComments(ctx.projectId(), WorkflowStage.TEST_PLAN);
         });
-        return plan.suites().size() + " suites and " + plan.cases().size() + " test cases";
+        long edge = plan.cases().stream().filter(c -> c.type() == TestSuitePlan.CaseType.EDGE).count();
+        return plan.suites().size() + " suites and " + plan.cases().size() + " test cases, " + edge + " of them edge cases";
     }
 }

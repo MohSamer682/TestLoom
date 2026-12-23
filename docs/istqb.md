@@ -43,6 +43,8 @@ The model drafts requirements, test cases and scripts. It never decides whether 
 | Open questions | CTFL 3.1.3 | Gaps and defects in the document go into open questions instead of invented behaviour. | `WorkflowPrompts` |
 | Plan header | CTFL 5.1.1, 5.1.3 | The approach names levels, types, techniques and risk-based ordering. Each exit criterion must be measurable (a number, a percentage, or all, every, no). | `WorkflowRules` |
 | Test cases | CTFL 4.2, ISO 29119-3 | Each case names its technique. Boundary cases use boundary value analysis and give the exact values. A functionality with business rules needs at least one negative or boundary case. | `WorkflowRules` |
+| Edge cases | CTFL 4.4.1 | Every functionality needs at least one edge case: a situation that rarely happens to users, or that nobody expects. The case says why it is rare. | `WorkflowRules` |
+| Test types | CTFL 2.2 | Each case names the runs it belongs to: smoke, regression, integration, API, UI, end-to-end, acceptance, security, performance or usability. Every suite has a regression case. Only integration and end-to-end cases may cross features. | `PlanTestType`, `WorkflowRules` |
 
 ## Test automation
 

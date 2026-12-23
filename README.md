@@ -12,6 +12,8 @@ TestLoom splits the work. The model drafts, and code checks the draft. Every rul
 
 From one SRS or a set of user stories:
 
+- **A scan of the system** as soon as you upload: its modules, features and functionalities, with open questions where the document is unclear. You correct it by commenting, then approve it.
+- **A test plan for every module** built on that scan, with normal, negative, boundary and edge cases. Edge cases are the situations users rarely reach, such as two managers deciding on the same request at once. Each case names the runs it belongs to, so you can pick out the regression, integration or API tests.
 - **Requirements** with risk scored from likelihood and impact, plus review findings on the document itself: ambiguities, contradictions, omissions.
 - **Test conditions and coverage items** for each requirement, using the technique that fits. That can be equivalence partitioning, boundary values, decision tables, state transitions, acceptance criteria, checklists, error guessing or exploratory charters.
 - **Manual test cases** grouped in suites, each traced to its requirement, with an expected result on every step.

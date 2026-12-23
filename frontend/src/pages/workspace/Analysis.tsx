@@ -1,8 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { plural, priorityLabel } from '../../lib/format'
 import { useDocuments, useWorkflow } from '../../lib/queries'
 import type { ReactNode } from 'react'
-import type { AnalysisFeature, AnalysisModule, BusinessAnalysis, WorkflowDraft } from '../../types'
+import type { AnalysisFeature, AnalysisModule, BusinessAnalysis, Priority, WorkflowDraft } from '../../types'
 import { ErrorNotice, PriorityTag, Skeleton } from '../../components/ui'
 import { RunLauncher } from '../../components/RunLauncher'
 import { Comments, commentsByTarget, FirstDraft, ReviewBar } from '../../components/Review'
@@ -27,13 +27,13 @@ export function AnalysisStation({ projectId, runs }: StationProps) {
       <div className="page-head">
         <h1>Business analysis</h1>
         <p>
-          The AI reads your requirements as a business analyst: it extracts what the system must do, groups those
-          functionalities into features and the features into modules. Comment on anything that is wrong or missing,
-          let the AI apply your comments, and approve the analysis when it is right. The test plan is built on it.
+          What the scan found in your documents: the system's modules, their features, and what each feature does. Comment on
+          anything that is wrong or missing and let the AI apply it. When it is right, approve it and the test plan is
+          written for every module.
         </p>
       </div>
 
-      {!draft
+      {!draft && runs.active ? <Skeleton rows={6} label="Reading the documents" /> : !draft
         ? (
           <FirstDraft title="Analyse the requirements" action={launcher('Analyse the requirements')}>
             {noDocuments
@@ -41,14 +41,15 @@ export function AnalysisStation({ projectId, runs }: StationProps) {
               : 'Every uploaded document is read. Unclear or missing points come back as open questions instead of guesses.'}
           </FirstDraft>
         )
-        : <Draft projectId={projectId} runs={runs} draft={draft} launcher={launcher} />}
+        : <Draft projectId={projectId} runs={runs} draft={draft} planned={!!workflow.data.testPlan} launcher={launcher} />}
     </>
   )
 }
 
-function Draft({ projectId, runs, draft, launcher }: StationProps & {
-  draft: WorkflowDraft<BusinessAnalysis>; launcher: (label: string) => ReactNode
+function Draft({ projectId, runs, draft, planned, launcher }: StationProps & {
+  draft: WorkflowDraft<BusinessAnalysis>; planned: boolean; launcher: (label: string) => ReactNode
 }) {
+  const navigate = useNavigate()
   const analysis = draft.content
   const byTarget = commentsByTarget(draft.comments)
   const features = analysis.modules.flatMap((m) => m.features)
@@ -59,16 +60,18 @@ function Draft({ projectId, runs, draft, launcher }: StationProps & {
 
   return (
     <>
-      <ReviewBar projectId={projectId} stage="ANALYSIS" draft={draft} runs={runs} reviseKind="REVISE_ANALYSIS" what="analysis">
+      <ReviewBar projectId={projectId} stage="ANALYSIS" draft={draft} runs={runs} reviseKind="REVISE_ANALYSIS" what="analysis"
+        then={planned ? undefined : { label: 'Approve and build the test plan', kind: 'PLAN_TESTS', onStarted: () => navigate(`/projects/${projectId}/suites`) }}>
         <p className="small">
           {plural(analysis.modules.length, 'module')}, {plural(features.length, 'feature')} and {plural(functionalities.length, 'functionality', 'functionalities')}.
-          {draft.status === 'APPROVED' && <> <Link to={`/projects/${projectId}/suites`}>Build the test plan</Link> on it.</>}
+          {draft.status === 'APPROVED' && <> <Link to={`/projects/${projectId}/suites`}>{planned ? 'Open the test plan' : 'Build the test plan'}</Link>.</>}
         </p>
       </ReviewBar>
 
       <section className="sheet sheet-pad stack" aria-labelledby="analysis-summary">
         <h2 id="analysis-summary">Summary</h2>
         <p>{analysis.summary}</p>
+        <ModuleTable modules={analysis.modules} />
         {analysis.openQuestions.length > 0 && (
           <div className="stack-tight">
             <h3>Open questions</h3>
@@ -88,6 +91,29 @@ function Draft({ projectId, runs, draft, launcher }: StationProps & {
         </div>
       </details>
     </>
+  )
+}
+
+const riskOrder: Priority[] = ['HIGH', 'MEDIUM', 'LOW']
+
+/** The scan at a glance: every module with its features, each linking to the details below. */
+function ModuleTable({ modules }: { modules: AnalysisModule[] }) {
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead><tr><th scope="col">Module</th><th scope="col">Features</th><th scope="col">Functionalities</th><th scope="col">Highest risk</th></tr></thead>
+        <tbody>
+          {modules.map((m) => (
+            <tr key={m.id}>
+              <td><a href={`#m-${m.id}`}>{m.name}</a></td>
+              <td>{m.features.map((f) => f.name).join(', ')}</td>
+              <td>{m.features.reduce((n, f) => n + f.functionalities.length, 0)}</td>
+              <td>{priorityLabel(riskOrder.find((p) => m.features.some((f) => f.priority === p)) ?? 'LOW')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

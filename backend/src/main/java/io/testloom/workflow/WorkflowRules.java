@@ -13,6 +13,7 @@ import io.testloom.workflow.TestSuitePlan.Case;
 import io.testloom.workflow.TestSuitePlan.Step;
 import io.testloom.workflow.TestSuitePlan.Suite;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Checks the model's drafts in code and gives every item a stable id. The model is told these rules too, but a
@@ -140,15 +142,17 @@ public final class WorkflowRules {
         return errors;
     }
 
-    public static List<String> validate(TestSuitePlan plan, BusinessAnalysis analysis) {
+    /** Checks a plan, or the part of one that holds the suites of the features in scope. */
+    public static List<String> validate(TestSuitePlan plan, BusinessAnalysis analysis, List<Feature> scope) {
         List<String> errors = validate(new PlanHeader(plan.objective(), plan.scope(), plan.approach(), plan.entryCriteria(), plan.exitCriteria()));
-        errors.addAll(validateSuites(plan.suites(), analysis, analysis.features()));
+        errors.addAll(validateSuites(plan.suites(), analysis, scope));
         return errors;
     }
 
     /**
-     * Checks suites written for some of the analysis's features: each suite tests one of them, each case traces to
-     * functionalities of its suite's feature, and every functionality in scope has at least one case.
+     * Checks suites written for some of the analysis's features: each suite tests one of them and has a regression
+     * case, each case traces to its suite's feature and names its test types, and every functionality in scope has
+     * a case for normal use and one for an edge situation.
      */
     public static List<String> validateSuites(List<Suite> suites, BusinessAnalysis analysis, List<Feature> scope) {
         List<String> errors = new ArrayList<>();
@@ -161,6 +165,9 @@ public final class WorkflowRules {
         Set<String> withSuite = new HashSet<>();
         Set<String> covered = new HashSet<>();
         Set<String> challenged = new HashSet<>();
+        Set<String> edged = new HashSet<>();
+        Set<String> known = new HashSet<>();
+        analysis.functionalities().forEach(n -> known.add(n.id()));
         for (int s = 0; s < suites.size(); s++) {
             Suite suite = suites.get(s);
             String at = "suites[" + s + "]";
@@ -198,18 +205,30 @@ public final class WorkflowRules {
                 if (tc.type() == TestSuitePlan.CaseType.BOUNDARY && missing(tc.testData())) {
                     errors.add(cat + " is a BOUNDARY case: testData must give the exact boundary values.");
                 }
-                if (tc.type() != null && tc.type() != TestSuitePlan.CaseType.POSITIVE && tc.functionalityIds() != null) {
-                    challenged.addAll(tc.functionalityIds());
+                if (tc.testTypes().isEmpty()) {
+                    errors.add(cat + ".testTypes must name at least one of " + TEST_TYPES + ".");
                 }
+                if (tc.type() == TestSuitePlan.CaseType.EDGE && missing(tc.edgeReason())) {
+                    errors.add(cat + " is an EDGE case: edgeReason must say why users rarely reach this situation.");
+                }
+                boolean crossesFeatures = tc.testTypes().contains(PlanTestType.INTEGRATION) || tc.testTypes().contains(PlanTestType.END_TO_END);
                 if (tc.functionalityIds() == null || tc.functionalityIds().isEmpty()) {
                     errors.add(cat + ".functionalityIds must name the functionalities this case checks.");
                 } else {
                     for (String id : tc.functionalityIds()) {
-                        if (feature != null && !allowed.contains(id)) {
-                            errors.add(cat + ".functionalityIds has " + id + ", which is not a functionality of " + feature.id() + ".");
-                        } else {
+                        if (allowed.contains(id)) {
                             covered.add(id);
+                            if (tc.type() == TestSuitePlan.CaseType.NEGATIVE || tc.type() == TestSuitePlan.CaseType.BOUNDARY) {
+                                challenged.add(id);
+                            } else if (tc.type() == TestSuitePlan.CaseType.EDGE) {
+                                edged.add(id);
+                            }
+                        } else if (feature != null && !(crossesFeatures && known.contains(id))) {
+                            errors.add(cat + ".functionalityIds has " + id + ", which is not a functionality of " + feature.id() + ".");
                         }
+                    }
+                    if (feature != null && tc.functionalityIds().stream().noneMatch(allowed::contains)) {
+                        errors.add(cat + ".functionalityIds must name at least one functionality of " + feature.id() + ".");
                     }
                 }
                 if (tc.steps() == null || tc.steps().isEmpty()) {
@@ -223,6 +242,9 @@ public final class WorkflowRules {
                     }
                 }
             }
+            if (suite.cases().stream().noneMatch(tc -> tc.testTypes().contains(PlanTestType.REGRESSION))) {
+                errors.add(at + " has no REGRESSION case: mark the cases to repeat after every change (CTFL 2.2.3).");
+            }
         }
         for (Feature f : scope) {
             if (!withSuite.contains(f.id())) {
@@ -231,7 +253,13 @@ public final class WorkflowRules {
             for (Functionality n : f.functionalities()) {
                 if (!covered.contains(n.id())) {
                     errors.add("Functionality " + n.id() + " (" + n.name() + ") has no test case.");
-                } else if (n.businessRules() != null && !n.businessRules().isEmpty() && !challenged.contains(n.id())) {
+                    continue;
+                }
+                if (!edged.contains(n.id())) {
+                    errors.add("Functionality " + n.id() + " (" + n.name() + ") has no EDGE case: add one for a situation users rarely "
+                        + "or never expect to reach.");
+                }
+                if (n.businessRules() != null && !n.businessRules().isEmpty() && !challenged.contains(n.id())) {
                     errors.add("Functionality " + n.id() + " (" + n.name() + ") has business rules but only positive cases: add a NEGATIVE "
                         + "or BOUNDARY case that breaks a rule (invalid partition or boundary, CTFL 4.2).");
                 }
@@ -247,7 +275,8 @@ public final class WorkflowRules {
         for (Suite s : plan.suites()) {
             List<Case> cs = new ArrayList<>();
             for (Case c : s.cases()) {
-                cs.add(new Case(cases.next(c.id()), clean(c.title()), List.copyOf(new LinkedHashSet<>(c.functionalityIds())), c.type(), c.technique(), c.priority(),
+                cs.add(new Case(cases.next(c.id()), clean(c.title()), List.copyOf(new LinkedHashSet<>(c.functionalityIds())), c.type(), c.testTypes(),
+                    c.type() == TestSuitePlan.CaseType.EDGE ? clean(c.edgeReason()) : "", c.technique(), c.priority(),
                     clean(c.preconditions()), clean(c.testData()),
                     c.steps().stream().map(st -> new Step(clean(st.action()), clean(st.expected()))).toList()));
             }
@@ -278,7 +307,31 @@ public final class WorkflowRules {
         return new Coverage(all.size(), all.size() - uncovered.size(), uncovered);
     }
 
+    /**
+     * Splits features into groups small enough for one reply: a group closes once the next feature would take it past
+     * the limit. A single larger feature still gets a group of its own.
+     */
+    public static List<List<Feature>> batches(List<Feature> features) {
+        List<List<Feature>> out = new ArrayList<>();
+        int size = 0;
+        for (Feature f : features) {
+            int n = f.functionalities().size();
+            if (out.isEmpty() || size + n > MAX_FUNCTIONALITIES_PER_REPLY) {
+                out.add(new ArrayList<>());
+                size = 0;
+            }
+            out.get(out.size() - 1).add(f);
+            size += n;
+        }
+        return out;
+    }
+
     // ---- helpers ----
+
+    /** About six cases each fit the output limit (testloom.llm.max-output-tokens) with room to spare. */
+    static final int MAX_FUNCTIONALITIES_PER_REPLY = 6;
+
+    private static final String TEST_TYPES = Arrays.stream(PlanTestType.values()).map(Enum::name).collect(Collectors.joining(", "));
 
     private static final Set<Technique> BOUNDARY = Set.of(Technique.BVA_2_VALUE, Technique.BVA_3_VALUE);
 

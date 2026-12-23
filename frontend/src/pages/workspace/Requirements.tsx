@@ -36,8 +36,8 @@ export function RequirementsStation({ projectId, runs }: StationProps) {
       <div className="sheet">
         <Empty title="No requirements yet"
           action={<Link className="btn btn-primary" to={`/projects/${projectId}/documents`}>Go to Documents</Link>}>
-          Requirements appear here after the documents are analysed. Upload a document and choose
-          “Analyse documents”.
+          Requirements appear here after the documents are analysed. Upload a document, open
+          “Requirements list” there and choose “Analyse documents”.
         </Empty>
       </div>
     )

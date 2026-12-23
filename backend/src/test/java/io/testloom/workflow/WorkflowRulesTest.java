@@ -93,7 +93,8 @@ class WorkflowRulesTest {
     @Test
     void aRuleNeedsACaseThatBreaksIt() throws Exception {
         BusinessAnalysis a = analysis();
-        var reply = json.readValue(Fixtures.suites("FEAT-1", Fixtures.testCase("Submit", "POSITIVE", "FN-1", "FN-2")), PlanTestsStage.SuitesReply.class);
+        var reply = json.readValue(Fixtures.suites("FEAT-1", Fixtures.testCase("Submit", "POSITIVE", "FN-1", "FN-2"),
+            Fixtures.edgeCase("Submit twice", "FN-1", "FN-2")), PlanTestsStage.SuitesReply.class);
         List<String> errors = WorkflowRules.validateSuites(reply.suites(), a, a.modules().get(0).features());
         assertEquals(List.of("Functionality FN-2 (Refuse an out-of-range request) has business rules but only positive cases: add a NEGATIVE "
             + "or BOUNDARY case that breaks a rule (invalid partition or boundary, CTFL 4.2)."), errors);
@@ -107,6 +108,51 @@ class WorkflowRulesTest {
         List<String> errors = WorkflowRules.validateSuites(reply.suites(), a, a.modules().get(0).features());
         assertTrue(errors.contains("suites[0].cases[1] is a BOUNDARY case, so its technique is BVA_2_VALUE or BVA_3_VALUE."), errors.toString());
         assertTrue(errors.contains("suites[0].cases[1] is a BOUNDARY case: testData must give the exact boundary values."), errors.toString());
+    }
+
+    private List<String> check(String... cases) throws Exception {
+        BusinessAnalysis a = analysis();
+        return WorkflowRules.validateSuites(json.readValue(Fixtures.suites("FEAT-1", cases), PlanTestsStage.SuitesReply.class).suites(), a,
+            a.modules().get(0).features());
+    }
+
+    @Test
+    void everyFunctionalityNeedsAnEdgeCaseWithItsReason() throws Exception {
+        String submit = Fixtures.testCase("Submit", "POSITIVE", "FN-1");
+        String limit = Fixtures.testCase("Submit 21 days", "BOUNDARY", "FN-2");
+        assertEquals(List.of("Functionality FN-2 (Refuse an out-of-range request) has no EDGE case: add one for a situation users rarely or never expect to reach."),
+            check(submit, limit, Fixtures.edgeCase("Submit twice", "FN-1")));
+        assertEquals(List.of("suites[0].cases[2] is an EDGE case: edgeReason must say why users rarely reach this situation."),
+            check(submit, limit, Fixtures.testCase("Submit twice", "EDGE", "FN-1", "FN-2")));
+        assertEquals(List.of(), check(submit, limit, Fixtures.edgeCase("Submit twice", "FN-1", "FN-2")));
+    }
+
+    @Test
+    void casesNameTheirTestTypesAndEverySuiteHasRegression() throws Exception {
+        String typed = "\"testTypes\":[\"UI\",\"REGRESSION\"]";
+        String[] cases = {Fixtures.testCase("Submit", "POSITIVE", "FN-1").replace(typed, "\"testTypes\":[]"),
+            Fixtures.testCase("Submit 21 days", "BOUNDARY", "FN-2").replace(typed, "\"testTypes\":[\"API\"]"),
+            Fixtures.edgeCase("Submit twice", "FN-1", "FN-2").replace(typed, "\"testTypes\":[\"API\"]")};
+        List<String> errors = check(cases);
+        assertEquals(2, errors.size(), errors.toString());
+        assertTrue(errors.get(0).startsWith("suites[0].cases[0].testTypes must name at least one of SMOKE, REGRESSION, INTEGRATION, API"), errors.toString());
+        assertTrue(errors.get(1).startsWith("suites[0] has no REGRESSION case"), errors.toString());
+    }
+
+    @Test
+    void onlyIntegrationAndEndToEndCasesReachOtherFeatures() throws Exception {
+        String limit = Fixtures.testCase("Submit 21 days", "BOUNDARY", "FN-2");
+        String edge = Fixtures.edgeCase("Submit twice", "FN-1", "FN-2");
+        String across = Fixtures.testCase("Submit, then approve", "POSITIVE", "FN-1", "FN-3").replace("\"UI\"", "\"INTEGRATION\"");
+        assertEquals(List.of(), check(across, limit, edge));
+        String elsewhere = across.replace("\"FN-1\",\"FN-3\"", "\"FN-3\"");
+        assertTrue(check(across, elsewhere, limit, edge).contains("suites[0].cases[1].functionalityIds must name at least one functionality of FEAT-1."));
+    }
+
+    @Test
+    void aPlanSavedBeforeTestTypesStillReads() throws Exception {
+        var old = json.readValue("{\"id\":\"TC-1\",\"title\":\"Submit\",\"functionalityIds\":[\"FN-1\"],\"type\":\"POSITIVE\"}", TestSuitePlan.Case.class);
+        assertEquals(List.of(), old.testTypes());
     }
 
     @Test
